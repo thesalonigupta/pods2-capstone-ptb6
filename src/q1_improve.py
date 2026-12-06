@@ -1,4 +1,4 @@
-"""Q1: three tuning/improvement experiments, evaluated on the SAME 5 folds as the main table."""
+"""Q1: three tuning/improvement experiments, evaluated on the SAME 5 folds of the 80% dev set. Holdout not used."""
 import numpy as np, pandas as pd
 from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -9,7 +9,7 @@ from sklearn.preprocessing import StandardScaler, SplineTransformer, PolynomialF
 from . import data
 from .config import SEED, RESULTS, N_SPLITS
 from .features import LaunchFeatures
-from .q1_regression import models, rmse
+from .q1_regression import models, rmse, dev_holdout
 
 
 def cv_eval(m, X, y, folds):
@@ -20,7 +20,8 @@ def cv_eval(m, X, y, folds):
 
 
 def main():
-    X, y, _, _ = data.q1_frame()
+    X_all, y_all, _, _ = data.q1_frame()
+    X, y, _, _ = dev_holdout(X_all, y_all)  # 80% dev set only; the 20% holdout is never used here
     folds = list(KFold(N_SPLITS, shuffle=True, random_state=SEED).split(X))
     M = models()
     cv = KFold(5, shuffle=True, random_state=SEED)

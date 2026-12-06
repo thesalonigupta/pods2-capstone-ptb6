@@ -1,8 +1,8 @@
 experiment,cv_rmse
-Reference: Lasso (engineered),80.85943805671754
-"Idea 0 (already in table): log1p transform only, Ridge",81.28852809743096
-Idea 1: + interactions/squares of leading features,80.8769064245857
-Idea 2: gradient boosting,82.19371174521464
-Idea 3: blend 0.3*Lasso + 0.7*GB,81.44965498563766
-Idea 3: blend 0.5*Lasso + 0.5*GB,81.1158078209472
-Idea 3: blend 0.7*Lasso + 0.3*GB,80.91367799226835
+Reference: Lasso (engineered),80.64184084023162
+"Idea 0 (already in table): log1p transform only, Ridge",81.1298534676596
+Idea 1: + interactions/squares of leading features,80.68520861445138
+Idea 2: gradient boosting,81.84371069915868
+Idea 3: blend 0.3*Lasso + 0.7*GB,81.06976423162602
+Idea 3: blend 0.5*Lasso + 0.5*GB,80.74894527677286
+Idea 3: blend 0.7*Lasso + 0.3*GB,80.58655022898608
