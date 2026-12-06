@@ -21,6 +21,8 @@ def cv_eval(m, X, y, folds):
 
 def main():
     X, y, _, _ = data.q1_frame()
+    from sklearn.model_selection import train_test_split  # same 80% development set as q1_regression
+    X, _, y, _ = train_test_split(X, y, test_size=0.2, random_state=SEED); X = X.reset_index(drop=True)
     folds = list(KFold(N_SPLITS, shuffle=True, random_state=SEED).split(X))
     M = models()
     cv = KFold(5, shuffle=True, random_state=SEED)

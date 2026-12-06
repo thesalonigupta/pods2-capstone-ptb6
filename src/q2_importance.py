@@ -68,12 +68,12 @@ def main():
     rank = P.mean().sort_values(ascending=False)
     # 2) stability across bootstrap samples: how often is each variable in the top 5 / 10?
     uni = [c for c in cols if c not in TWINS] + [TWIN_NAME]; top5 = pd.Series(0, index=uni); top10 = pd.Series(0, index=uni)
-    B = 30
+    B = 30; boot = []
     for b in range(B):
         idx = rng.integers(0, len(X), len(X)); oob = np.setdiff1d(np.arange(len(X)), idx)
         m = make().fit(X.iloc[idx], y[idx])
         imp = pd.Series(perm_imp(m, X.iloc[oob].reset_index(drop=True), y[oob], cols, rng, reps=1)).sort_values(ascending=False)
-        top5[imp.index[:5]] += 1; top10[imp.index[:10]] += 1
+        boot.append(imp); top5[imp.index[:5]] += 1; top10[imp.index[:10]] += 1
     # 3) Lasso on engineered features, coefficient size + selection frequency (traced back via name)
     Xe = StandardScaler().fit_transform(LaunchFeatures("fe").transform(X)); names = LaunchFeatures("fe").transform(X).columns
     full = LassoCV(alphas=np.logspace(-1, 1, 20), cv=5, random_state=SEED, max_iter=10000).fit(Xe, y)
@@ -81,7 +81,7 @@ def main():
     univ = pd.Series({c: np.corrcoef(np.log1p(X[c]) if X[c].min() >= 0 else X[c], y)[0, 1] ** 2 for c in cols}); univ[TWIN_NAME] = univ["distance_km"]
     out = pd.DataFrame({"perm_importance_rmse_pts": rank, "top5_freq": top5 / B, "top10_freq": top10 / B,
                         "univariate_r2": univ}).loc[rank.index]
-    out.to_csv(RESULTS / "q2_ranking.csv")
+    out.to_csv(RESULTS / "q2_ranking.csv"); pd.DataFrame(boot).to_csv(RESULTS / "q2_bootstrap_importance.csv", index=False)
     coefs.head(25).to_csv(RESULTS / "q2_lasso_coefs.csv")
     G = pd.DataFrame(grp).mean(); G.to_csv(RESULTS / "q2_group_importance.csv")
     # Racing vs Finance: drop-variable refit comparisons

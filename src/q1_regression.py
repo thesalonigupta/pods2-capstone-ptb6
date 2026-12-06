@@ -45,6 +45,10 @@ def models():
 
 def run():
     X, y, Xt, ids = data.q1_frame()
+    # Untouched 20% check set: model selection below only ever sees the other 80%, so the check number is unbiased.
+    from sklearn.model_selection import train_test_split
+    Xdev, Xchk, ydev, ychk = train_test_split(X, y, test_size=0.2, random_state=SEED)
+    X, y = Xdev.reset_index(drop=True), ydev
     kf = KFold(N_SPLITS, shuffle=True, random_state=SEED)
     folds = list(kf.split(X))
     rows = []
@@ -57,9 +61,17 @@ def run():
         rows.append({"model": name, "cv_rmse": rmse(y, pred), "fold_sd": float(np.std(fr)), "folds": [round(f, 2) for f in fr]})
         oof[name] = pred
         print(f"{name:26s} RMSE={rows[-1]['cv_rmse']:.2f} (+/-{rows[-1]['fold_sd']:.2f})", flush=True)
+    np.savez(RESULTS / "q1_oof_predictions.npz", y=y, folds=np.concatenate([np.full(len(va), i) for i, (_, va) in enumerate(folds)]),
+             idx=np.concatenate([va for _, va in folds]), **{k.replace(" ", "_"): v for k, v in oof.items()})
     res = pd.DataFrame(rows)
     res.to_csv(RESULTS / "q1_rmse_table.csv", index=False)
     best = res.loc[res.cv_rmse.idxmin(), "model"]
+    chk = clone(models()[best]).fit(X, y)
+    json.dump({"best_model": best, "dev_cv_rmse": float(res.cv_rmse.min()), "n_dev": len(y), "n_check": len(ychk),
+               "check_rmse_untouched": rmse(ychk, chk.predict(Xchk)),
+               "check_rmse_baseline_mean": rmse(ychk, np.full(len(ychk), y.mean()))}, open(RESULTS / "q1_holdout_check.json", "w"), indent=2)
+    print("untouched check RMSE:", rmse(ychk, chk.predict(Xchk)))
+    X, y = pd.concat([X, Xchk]).reset_index(drop=True), np.concatenate([y, ychk])
     final = clone(models()[best]).fit(X, y)  # refit on all 9,600 labelled players
     pd.DataFrame({"player_id": ids, "grand_depart_pred": final.predict(Xt)}).to_csv(RESULTS / "q1_test_predictions.csv", index=False)
     json.dump({"best_model": best, "best_cv_rmse": float(res.cv_rmse.min()),

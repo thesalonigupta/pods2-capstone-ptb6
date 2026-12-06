@@ -22,6 +22,7 @@ All randomness is seeded through `SEED = 42` in `src/config.py`; splits are fixe
 | `src/q34_classification.py churn\|monetization` | Q3 / Q4 four-model comparison, cutoff, final scores |
 | `src/q34_improve.py` | Q3 / Q4 improvement experiments |
 | `src/q5_features.py`, `q5_segmentation.py` | Q5 features, PCA/t-SNE/UMAP, K-means/GMM/DBSCAN, labels, cost decisions |
+| `src/plots_q1_q2.py` | Q1/Q2 figures (predicted vs actual, residuals, RMSE with error bars, Lasso path, importance with bootstrap ranges) |
 | `results/` | metrics (CSV/JSON), figures, predictions (`results/figures/`) |
 | `reports/` | one draft write-up per question in D/Y/F/A form + `00_summary.md` |
 
@@ -32,7 +33,7 @@ All randomness is seeded through `SEED = 42` in `src/config.py`; splits are fixe
 ## Headline results (see `reports/00_summary.md`)
 | Q | Metric | Baseline | Best model | Result |
 |---|---|---|---|---|
-| 1 | RMSE (5-fold CV, points) | 150.5 (mean) | Lasso on engineered features | **80.9** |
+| 1 | RMSE (5-fold CV, points) | 150.2 (mean) | Lasso on engineered features | **80.6** CV, 81.7 on untouched check set |
 | 2 | ranking | | permutation importance | tutorial score, play volume, failed challenges; spend adds ~0 |
 | 3 | ROC AUC (validation) | 0.5 | Logistic (L2) | **0.863** |
 | 4 | Average precision (validation) | 0.120 (prevalence) | Gradient boosting | **0.755** |

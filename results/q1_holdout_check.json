@@ -1,0 +1,8 @@
+{
+  "best_model": "Lasso (engineered)",
+  "dev_cv_rmse": 80.64184084023162,
+  "n_dev": 7680,
+  "n_check": 1920,
+  "check_rmse_untouched": 81.66167851796769,
+  "check_rmse_baseline_mean": 151.58317363488703
+}
