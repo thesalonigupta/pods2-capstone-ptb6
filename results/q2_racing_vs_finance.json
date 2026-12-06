@@ -1,0 +1,8 @@
+{
+  "all 40": 81.28852809743096,
+  "without usd_spent (Finance)": 81.28118205239375,
+  "without hours_played+riding_hours+sessions+active_days (Racing 'practice')": 81.64930081603904,
+  "usd_spent only": 147.5197454552704,
+  "hours_played only": 105.46220733918182,
+  "volume cluster only": 94.73334909634058
+}

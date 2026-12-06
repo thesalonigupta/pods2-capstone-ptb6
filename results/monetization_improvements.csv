@@ -1,0 +1,11 @@
+experiment,val_ap
+Idea A feature set: launch measures only | Logistic,0.3145321740869454
+Idea A feature set: launch measures only | Boosting,0.3036126019887
+Idea A feature set: weekly totals/halves (no recency/trend) | Logistic,0.6437648336909494
+Idea A feature set: weekly totals/halves (no recency/trend) | Boosting,0.750946519992146
+Idea A feature set: all features (reference) | Logistic,0.6374092780227133
+Idea A feature set: all features (reference) | Boosting,0.7546296586236005
+Idea B rank-blend 0.3*Logistic + 0.7*Boosting,0.7330499281915241
+Idea B rank-blend 0.5*Logistic + 0.5*Boosting,0.7113821693191058
+Idea B rank-blend 0.7*Logistic + 0.3*Boosting,0.6861078243587456
+"Idea C: larger/slower boosting search (lr .02, up to 800 trees)",0.756412845463175

@@ -1,0 +1,11 @@
+experiment,val_roc_auc
+Idea A feature set: launch measures only | Logistic,0.6025284895341736
+Idea A feature set: launch measures only | Boosting,0.5906681160124367
+Idea A feature set: weekly totals/halves (no recency/trend) | Logistic,0.8586775095774805
+Idea A feature set: weekly totals/halves (no recency/trend) | Boosting,0.8519012686691466
+Idea A feature set: all features (reference) | Logistic,0.8632190050524678
+Idea A feature set: all features (reference) | Boosting,0.860087238354339
+Idea B rank-blend 0.3*Logistic + 0.7*Boosting,0.8627201779468102
+Idea B rank-blend 0.5*Logistic + 0.5*Boosting,0.8637273749375382
+Idea B rank-blend 0.7*Logistic + 0.3*Boosting,0.8641225327577591
+"Idea C: larger/slower boosting search (lr .02, up to 800 trees)",0.8598261132085947

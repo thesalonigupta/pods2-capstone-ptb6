@@ -1,0 +1,72 @@
+"""Q1: predict grand_depart. Same 5-fold splits for every model; all fitting inside folds."""
+import json
+import numpy as np
+import pandas as pd
+from sklearn.base import clone
+from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import ElasticNetCV, LassoCV, LinearRegression, RidgeCV
+from sklearn.metrics import mean_squared_error
+from sklearn.model_selection import KFold, GridSearchCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from . import data
+from .config import SEED, RESULTS, N_SPLITS
+from .features import LaunchFeatures
+
+ALPHAS = np.logspace(-3, 3, 40)
+
+
+def rmse(y, p):
+    return float(np.sqrt(mean_squared_error(y, p)))
+
+
+def models():
+    fe = lambda: LaunchFeatures("fe")
+    raw = lambda: LaunchFeatures("raw")
+    sc = StandardScaler
+    cv = KFold(5, shuffle=True, random_state=SEED)  # inner CV for tuning, on training fold only
+    return {
+        "Mean baseline": DummyRegressor(strategy="mean"),
+        "OLS (raw)": make_pipeline(raw(), sc(), LinearRegression()),
+        "Ridge (raw)": make_pipeline(raw(), sc(), RidgeCV(alphas=ALPHAS)),
+        "Lasso (raw)": make_pipeline(raw(), sc(), LassoCV(alphas=np.logspace(-3, 1, 30), cv=cv, random_state=SEED, max_iter=20000)),
+        "OLS (engineered)": make_pipeline(fe(), sc(), LinearRegression()),
+        "Ridge (engineered)": make_pipeline(fe(), sc(), RidgeCV(alphas=ALPHAS)),
+        "Lasso (engineered)": make_pipeline(fe(), sc(), LassoCV(alphas=np.logspace(-3, 1, 30), cv=cv, random_state=SEED, max_iter=20000)),
+        "ElasticNet (engineered)": make_pipeline(fe(), sc(), ElasticNetCV(l1_ratio=[.2, .5, .8], alphas=np.logspace(-3, 1, 25), cv=cv, random_state=SEED, max_iter=20000)),
+        "HistGB (engineered)": make_pipeline(fe(), GridSearchCV(
+            HistGradientBoostingRegressor(random_state=SEED, early_stopping=False),
+            {"learning_rate": [0.03, 0.06], "max_iter": [200, 400], "max_leaf_nodes": [8, 16], "l2_regularization": [1.0]},
+            cv=3, scoring="neg_root_mean_squared_error", n_jobs=-1)),
+    }
+
+
+def run():
+    X, y, Xt, ids = data.q1_frame()
+    kf = KFold(N_SPLITS, shuffle=True, random_state=SEED)
+    folds = list(kf.split(X))
+    rows = []
+    oof = {}
+    for name, m in models().items():
+        pred = np.zeros(len(y)); fr = []
+        for tr, va in folds:
+            mm = clone(m).fit(X.iloc[tr], y[tr])
+            pred[va] = mm.predict(X.iloc[va]); fr.append(rmse(y[va], pred[va]))
+        rows.append({"model": name, "cv_rmse": rmse(y, pred), "fold_sd": float(np.std(fr)), "folds": [round(f, 2) for f in fr]})
+        oof[name] = pred
+        print(f"{name:26s} RMSE={rows[-1]['cv_rmse']:.2f} (+/-{rows[-1]['fold_sd']:.2f})", flush=True)
+    res = pd.DataFrame(rows)
+    res.to_csv(RESULTS / "q1_rmse_table.csv", index=False)
+    best = res.loc[res.cv_rmse.idxmin(), "model"]
+    final = clone(models()[best]).fit(X, y)  # refit on all 9,600 labelled players
+    pd.DataFrame({"player_id": ids, "grand_depart_pred": final.predict(Xt)}).to_csv(RESULTS / "q1_test_predictions.csv", index=False)
+    json.dump({"best_model": best, "best_cv_rmse": float(res.cv_rmse.min()),
+               "baseline_rmse": float(res.cv_rmse.iloc[0])}, open(RESULTS / "q1_summary.json", "w"), indent=2)
+    print("best:", best)
+    return res
+
+
+if __name__ == "__main__":
+    run()

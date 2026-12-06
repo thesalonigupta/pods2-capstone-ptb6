@@ -1,0 +1,11 @@
+# Data is course material: do NOT commit it (place CSVs in data/ locally)
+data/*.csv
+data/*.CSV
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.DS_Store
+# Large/derived artefacts that can be regenerated
+results/*_test_scores.csv
+results/q5_player_labels_actions.csv

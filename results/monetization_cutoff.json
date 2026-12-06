@@ -1,0 +1,9 @@
+{
+  "task": "monetization",
+  "best_model": "Boosting (HistGB)",
+  "cutoff_score": -0.7636904986589222,
+  "contact_share": 0.12388451443569554,
+  "val_precision": 0.6610169491525424,
+  "val_recall": 0.6812227074235808,
+  "val_prevalence": 0.12020997375328084
+}

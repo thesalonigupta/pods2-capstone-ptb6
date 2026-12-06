@@ -1,0 +1,9 @@
+{
+  "task": "churn",
+  "best_model": "Logistic (L2)",
+  "cutoff_score": -0.6990280025339035,
+  "contact_share": 0.35291666666666666,
+  "val_precision": 0.58913813459268,
+  "val_recall": 0.7515060240963856,
+  "val_prevalence": 0.27666666666666667
+}

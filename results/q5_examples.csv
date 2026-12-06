@@ -1,0 +1,17 @@
+player_id,label,kind,confidence,second_choice,action
+PV220206,normie,clear,1.0,cheater,encourage
+PV572204,normie,clear,1.0,cheater,encourage
+PV364787,normie,ambiguous,0.364,pro,encourage
+PV534345,normie,ambiguous,0.368,pro,encourage
+PV413099,pro,clear,0.998,cheater,retain
+PV741409,pro,clear,0.997,normie,retain
+PV302319,pro,ambiguous,0.351,cheater,encourage
+PV463784,pro,ambiguous,0.37,cheater,encourage
+PV321589,cheater,clear,1.0,normie,warn
+PV370146,cheater,clear,1.0,normie,warn
+PV880990,cheater,ambiguous,0.36,normie,encourage
+PV601448,cheater,ambiguous,0.365,normie,encourage
+PV612974,griefer,clear,1.0,normie,terminate
+PV268380,griefer,clear,1.0,normie,terminate
+PV543930,griefer,ambiguous,0.503,normie,warn
+PV281523,griefer,ambiguous,0.511,normie,warn

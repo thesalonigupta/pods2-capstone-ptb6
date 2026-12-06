@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Reproduce every number in results/. Run from the repo root. ~10 minutes on a laptop.
+set -euo pipefail
+python -m src.q1_regression
+python -m src.q1_improve
+python -m src.q2_importance
+python -m src.q34_classification churn
+python -m src.q34_classification monetization
+python -m src.q34_improve churn
+python -m src.q34_improve monetization
+python -m src.q5_segmentation

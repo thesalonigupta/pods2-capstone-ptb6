@@ -1,0 +1,56 @@
+{
+  "pca_var_10": 0.7881416405916324,
+  "dbscan": {
+    "eps": 2.917804859085146,
+    "clusters": 1,
+    "noise_share": 0.007833333333333333
+  },
+  "component_to_type": {
+    "3": "griefer",
+    "2": "pro",
+    "5": "cheater",
+    "0": "normie",
+    "1": "normie",
+    "4": "normie"
+  },
+  "type_share_hard": {
+    "normie": 0.7986666666666666,
+    "pro": 0.08933333333333333,
+    "cheater": 0.07866666666666666,
+    "griefer": 0.03333333333333333
+  },
+  "share_conf_lt_0.7": 0.06816666666666667,
+  "share_conf_lt_0.9": 0.15641666666666668,
+  "stability_ari_components_mean": 0.8247526841888435,
+  "stability_agreement_macroF1_mean": 0.961489993444083,
+  "stability_agreement_macroF1_min": 0.9562910616881697,
+  "ari_gmm6_vs_kmeans4": 0.14190642937295125,
+  "expected_mean_cost_chosen": 0.31656636039012004,
+  "expected_mean_cost_zero_cost_for_best_label": 0.33862843829304773,
+  "expected_mean_cost_all_encourage": 1.6575450279048125,
+  "action_share": {
+    "encourage": 0.7956666666666666,
+    "retain": 0.0955,
+    "warn": 0.07708333333333334,
+    "terminate": 0.03175
+  },
+  "share_action_differs_from_label_default": 0.017583333333333333,
+  "improvements": {
+    "A_consensus_agreement_with_single_fit_macroF1": 0.9877378812491135,
+    "A_consensus_expected_cost_under_consensus": 0.359871245686186,
+    "A_share_conf_lt_0.7_consensus": 0.07383333333333333,
+    "B_temp1.0_share_action_changed_vs_T1": 0.0,
+    "B_temp1.0_terminate_share": 0.03175,
+    "B_temp1.0_cost_under_T1_posteriors": 0.31656636039012004,
+    "B_temp2.0_share_action_changed_vs_T1": 0.013166666666666667,
+    "B_temp2.0_terminate_share": 0.029666666666666668,
+    "B_temp2.0_cost_under_T1_posteriors": 0.3348119274283315,
+    "B_temp3.0_share_action_changed_vs_T1": 0.025916666666666668,
+    "B_temp3.0_terminate_share": 0.027333333333333334,
+    "B_temp3.0_cost_under_T1_posteriors": 0.37235311772933816,
+    "C_outlier_share": 0.01,
+    "C_terminations_among_outliers": 6,
+    "C_expected_cost_with_outlier_rule": 0.32003417711085874,
+    "C_baseline_expected_cost": 0.31656636039012004
+  }
+}
