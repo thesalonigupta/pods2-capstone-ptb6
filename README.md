@@ -13,6 +13,8 @@ bash scripts/run_all.sh                                   # ~10 min; or run one 
 ```
 All randomness is seeded through `SEED = 42` in `src/config.py`; splits are fixed, so reruns give the same numbers.
 
+Plain-language walkthrough of Q1 and Q2 (data, log transform, ratios, leakage, results): [docs/q1_q2_explainer.md](docs/q1_q2_explainer.md).
+
 ## Layout
 | Path | What |
 |---|---|

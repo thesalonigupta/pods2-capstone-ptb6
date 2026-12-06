@@ -1,5 +1,7 @@
 # Q2: Which variables best predict performance?
 
+_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md)._
+
 **D.** Ridge on log-transformed original measures (no ratios, so permutation is clean). "Best" = increase in held-out RMSE when the variable is shuffled (3 repeats x 5 folds), plus how often it lands in the top 5 across 30 bootstrap resamples. `distance_km` and `odometer_miles` (same quantity twice) are shuffled together. Cross-checks: standardized Lasso coefficients (`results/q2_lasso_coefs.csv`, engineered names trace to originals), univariate R^2, refit-without comparisons.
 
 **Y.** Shuffling measures predictive value in the presence of the others, which is what a studio ranking needs; univariate R^2 alone would reward redundant variables equally. Bootstrap stability tells us which ranks to trust.

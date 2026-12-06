@@ -1,5 +1,7 @@
 # Q1: How accurately can you predict each rider's score?
 
+_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md)._
+
 **D (what we did).** 9,600 labelled players, 40 launch measures only. We first lock away a random 20% (1,920 players, seed 42) as an untouched check set. On the other 7,680 we use the same 5 shuffled folds (seed 42) for every model; scaling, log transforms of skewed counts, alpha (RidgeCV / LassoCV inner CV) are fit inside training folds. Models: mean baseline, OLS, Ridge, Lasso, ElasticNet, each on raw and engineered features, plus gradient boosting. Final model refit on all 9,600 players after the check (`results/q1_test_predictions.csv`).
 
 **Y (why).** Counts such as `hours_played` (0.15 to 505) and `distance_km` are heavy-tailed, so a straight line fits poorly; log1p fixes that and ratios (fail rate, hours per active day) encode behaviour. Regularization handles the near-duplicates (`distance_km` vs `odometer_miles`, `hours_played` vs `riding_hours`). We considered boosting for nonlinearity.
