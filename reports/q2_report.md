@@ -11,3 +11,9 @@ _Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_e
 **A.** Racing is closer to right: how much and how widely someone plays predicts score; Finance's receipts do not. The surprise is `tutorial_score` (skill before free play), the strongest single unique predictor. Among volume measures we cannot say which one individually matters (they carry the same story); report the cluster. For a player: practice and variety go with higher scores. This is prediction, not cause: skilled people may play more because they enjoy it, and reverse causation or hidden traits (talent, motivation) are untested.
 
 Figures: `results/figures/q2_importance_bootstrap.png` (bars = held-out importance, dots/whiskers = bootstrap median and 5-95% range) and `q2_top5_stability.png`. Note the wide range for `hours_played` and `sessions`: they swap places with the other volume measures from sample to sample, which is the redundancy point.
+
+## Team notes (beyond the 2-page report; full detail in `docs/q1_q2_explainer.md`, section 8)
+- Why no ratios in the Q2 model: shuffling one column of a ratio creates impossible combinations and inflates importance (an early run showed `distance_km` at about 3,000 points). Logs only keeps shuffles realistic.
+- Directions (Ridge, others fixed): tutorial_score, hours, active days, activities completed, competitive hours, practice drills positive; challenges_failed negative (for the same activity, more failures marks a weaker rider).
+- `usd_spent`: importance 0.0; alone RMSE 147.5 vs 150.2 baseline.
+- Bootstrap 5-95% ranges: tutorial_score 24-28, challenges_failed 12-20, hours_played 4-87 (unstable because of overlap).

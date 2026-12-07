@@ -18,3 +18,16 @@ _Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_e
 | 3. Blend Lasso + boosting (0.7/0.3) | 80.59 (no change) | usually reduces variance | two models to maintain, no real gain |
 
 Takeaway for students: when three different model families land at about 81, you are probably near the noise floor, so spend remaining time on interpretation.
+
+## Team notes (beyond the 2-page report; trim when writing the final; full detail in `docs/q1_q2_explainer.md`)
+- **Raw vs engineered:** "raw" = the 40 columns as given. "Engineered" = same models on transformed columns (`LaunchFeatures`): log1p of skewed counts plus ratio columns. So "OLS (engineered)" is ordinary regression on those transformed columns.
+- **Why log1p:** counts like `hours_played` (0.15 to 505) are heavily skewed, so a few giants dominate a straight-line fit. log(1+x) squeezes them, handles zeros, and learns nothing from the data, so it cannot leak. It is the main gain (86.8 to about 81.1).
+- **Why the ratios, and the honest status:** they were added from reasoning (fail rate = struggling, hours per active day = session style, spend rate = hoarder vs spender, and so on). Only tested as a block: log only 81.1 vs log + ratios 80.6, about 0.5, inside the noise. Unproven; do not claim them as a finding.
+- **Splits and leakage:** 5-fold CV, seed 42, identical folds for all models; scaling and alpha fit inside training folds; 20% (1,920 players) locked away before modelling. Dev CV 80.6 vs locked-away 81.7, so about 1 point of selection optimism. Report 81.7 as the honest estimate.
+- **Reading the figures** (`results/figures/`):
+  - `q1_rmse_by_model.png`: shorter bar = better; the baseline is far right, and the three engineered linear models are indistinguishable (bars overlap).
+  - `q1_pred_vs_actual_all_models.png`: points hugging the dashed diagonal = good; the baseline is a vertical line because it predicts one value for everyone.
+  - `q1_residuals_all_models.png` and `q1_pred_vs_actual_residuals.png`: misses are centred on zero (no bias) but fan out at low predictions (SD about 90 vs 70 at high).
+  - `q1_cv_curve_alpha.png`: error is flat across small alphas and only rises when the penalty gets too strong, so tuning barely matters here.
+  - `q1_lasso_path_coefs.png`: left = coefficients as the penalty grows; they shrink to zero one by one, and the dashed line (alpha 0.42) is the chosen strength, where most coefficients are still alive. Right = the final coefficients: tutorial_score (+48), hours_played (+48), active_days (+24), practice_drills (+21) raise the predicted score per 1 SD; fail rate (-18) lowers it. Coefficients are not importance when variables overlap; Q2 handles that.
+  - `q1_improvements.png`: all three ideas end near 81.
