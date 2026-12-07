@@ -1,0 +1,15 @@
+{
+  "all 40": 81.28852809743096,
+  "drop usd_spent only": 81.28118205239375,
+  "drop all 6 money columns": 81.24682644421034,
+  "6 money columns only": 102.75475601721128,
+  "usd_spent only": 147.5197454552704,
+  "spokes_earned+spokes_spent only": 102.94552768323385,
+  "drop 5 spokes/items columns (keep usd_spent)": 81.26461366341535,
+  "drop usd_spent alone": 81.28118205239375,
+  "drop spokes_earned alone": 81.30663016329123,
+  "drop spokes_spent alone": 81.27261068294689,
+  "drop bikes_owned alone": 81.27119367929757,
+  "drop upgrades_bought alone": 81.28502613982614,
+  "drop cosmetics_bought alone": 81.2808372833005
+}

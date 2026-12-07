@@ -51,6 +51,31 @@ def group_imp(model, Xv, yv, cols, rng, reps=3):
     return float(np.mean(d))
 
 
+MONEY = ["usd_spent", "spokes_earned", "spokes_spent", "bikes_owned", "upgrades_bought", "cosmetics_bought"]
+
+
+def money_tests():
+    """Fuller Finance test: all six money-related measures dropped together / used alone (same 5 folds, median-fill)."""
+    X, y, _, _ = data.q1_frame(); cols = list(X.columns)
+    make = lambda: make_pipeline(LaunchFeatures("log"), StandardScaler(), RidgeCV(alphas=np.logspace(-2, 3, 30)))
+    folds = list(KFold(N_SPLITS, shuffle=True, random_state=SEED).split(X))
+    def cv(keep):
+        p = np.zeros(len(y))
+        for tr, va in folds:
+            Xtr, Xva = X.iloc[tr].copy(), X.iloc[va].copy()
+            for c in cols:
+                if c not in keep: Xtr[c] = Xtr[c].median(); Xva[c] = Xtr[c].iloc[0]
+            p[va] = make().fit(Xtr, y[tr]).predict(Xva)
+        return rmse(y, p)
+    non = [c for c in cols if c not in MONEY]
+    out = {"all 40": cv(cols), "drop usd_spent only": cv([c for c in cols if c != "usd_spent"]),
+           "drop all 6 money columns": cv(non), "6 money columns only": cv(MONEY),
+           "usd_spent only": cv(["usd_spent"]), "spokes_earned+spokes_spent only": cv(["spokes_earned", "spokes_spent"]),
+           "drop 5 spokes/items columns (keep usd_spent)": cv([c for c in cols if c not in MONEY[1:]])}
+    for m in MONEY: out[f"drop {m} alone"] = cv([c for c in cols if c != m])
+    json.dump(out, open(RESULTS / "q2_money_tests.json", "w"), indent=2); print(json.dumps(out, indent=1)); return out
+
+
 def main():
     X, y, _, _ = data.q1_frame()
     rng = np.random.default_rng(SEED)
@@ -103,7 +128,7 @@ def main():
           "hours_played only": cv(["hours_played"]),
           "volume cluster only": cv(GROUPS["volume"])}
     json.dump({k: v for k, v in rf.items() if v}, open(RESULTS / "q2_racing_vs_finance.json", "w"), indent=2)
-    print(out.head(15).round(3)); print(G.round(2)); print(json.dumps({k: v for k, v in rf.items() if v}, indent=1))
+    money_tests(); print(out.head(15).round(3)); print(G.round(2)); print(json.dumps({k: v for k, v in rf.items() if v}, indent=1))
     print(coefs.head(12).round(1))
     fig, ax = plt.subplots(figsize=(7, 5)); t = out.head(15)[::-1]
     ax.barh(t.index, t.perm_importance_rmse_pts, color="#2a6f97"); ax.set_xlabel("RMSE increase when shuffled (points, held-out)")

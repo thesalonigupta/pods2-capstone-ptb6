@@ -127,6 +127,31 @@ Typical miss (RMSE) is about 12 points. Now shuffle only the tutorial_score colu
 - **Group result:** shuffling the whole play-volume cluster costs 91 points, versus 1 to 13 for single members. As a group, volume of play is the dominant signal. Finance group: 0.0. Spokes and purchases: 0.8.
 - **Racing vs Finance (RMSE):** all 40 = 81.29; without `usd_spent` = 81.28 (no change); without the four practice-volume measures = 81.65 (+0.4 only, since other volume measures cover for them); `usd_spent` alone = 147.5 (almost the 150 baseline); `hours_played` alone = 105.5; volume cluster alone = 94.7.
 
+### Money-variable check (all six money-related measures)
+Earlier, the Racing-vs-Finance refit tests used only `usd_spent`; the other five money columns were covered only by the all-column shuffle and the "spokes/purchases" group shuffle (0.8 points). A fuller test was added (`money_tests()` in `src/q2_importance.py`, results in `results/q2_money_tests.json`; Ridge on log features, same 5 folds, dropped columns held at the training median):
+
+| Money column | Importance (RMSE pts) | Rank of 39 | Top-5 share |
+|---|---|---|---|
+| usd_spent | -0.006 | 37 | 0% |
+| spokes_earned | 0.79 | 12 | 0% |
+| spokes_spent | 0.013 | 30 | 0% |
+| bikes_owned | 0.027 | 23 | 0% |
+| upgrades_bought | 0.156 | 18 | 0% |
+| cosmetics_bought | 0.020 | 24 | 0% |
+
+| Refit test | CV RMSE |
+|---|---|
+| all 40 measures | 81.29 |
+| drop `usd_spent` only | 81.28 |
+| **drop all 6 money columns** | **81.25** (no loss; slightly better) |
+| drop the 5 Spokes/items columns, keep `usd_spent` | 81.26 |
+| drop each of the six alone | 81.27 to 81.31 |
+| `usd_spent` only | 147.5 (baseline 150.2) |
+| the 6 money columns only | 102.8 |
+| `spokes_earned` + `spokes_spent` only | 102.9 |
+
+Reading: removing every money column costs nothing, so Finance's receipts add no predictive information once play is known. The 102.8 for "money only" is not a spending effect: `spokes_earned` and `spokes_spent` mostly track how much someone plays (Spokes are earned through play), so they are play volume in disguise (they alone give 102.9). Real-money spend (`usd_spent`) alone barely beats guessing the average. `spokes_earned` is the only money column with any importance (0.8 points, rank 12), and it is a play-volume proxy. Q1 ratio caveat: the Q1 engineered model also contains `r_spokes_spend_rate` and a `paid_any` flag; the Q2 model deliberately uses no ratios, and the Q1 Lasso gives them tiny coefficients (spend rate about +1 point per SD).
+
 ### 8.4 Figures
 - `q2_importance_bootstrap.png`: blue bars = held-out importance; orange dot and whisker = bootstrap median and 5-95% range. Look for: `tutorial_score` has a tight whisker (reliable), `hours_played` and `sessions` have huge whiskers (unreliable individually).
 - `q2_top5_stability.png`: share of 30 resamples in which each variable is top 5. Look for the drop from about 0.8-1.0 (top five) to near zero after.
