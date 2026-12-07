@@ -46,6 +46,29 @@ def q1_plots():
     ax.set_xlim(78, im.cv_rmse.max() + 1); ax.set(xlabel="CV RMSE", title="Q1: improvement experiments"); ax.tick_params(axis="y", labelsize=7); fig.tight_layout(); fig.savefig(FIGS / "q1_improvements.png", dpi=130)
 
 
+def q1_per_model_and_cv():
+    """One predicted-vs-actual and one residual panel for EVERY model, plus alpha-vs-CV-RMSE curves."""
+    from sklearn.linear_model import Lasso, Ridge
+    from sklearn.model_selection import KFold, cross_val_predict
+    t = pd.read_csv(RESULTS / "q1_rmse_table.csv"); o = np.load(RESULTS / "q1_oof_predictions.npz"); y = o["y"]
+    n = len(t); fig, axs = plt.subplots(3, 3, figsize=(12, 11)); fig2, axs2 = plt.subplots(3, 3, figsize=(12, 11))
+    for ax, ax2, m in zip(axs.ravel(), axs2.ravel(), t.model):
+        p = o[m.replace(" ", "_")]; r = t.loc[t.model == m, "cv_rmse"].iloc[0]
+        ax.scatter(p, y, s=2, alpha=.25, color=BLUE); ax.plot([0, 1000], [0, 1000], "k--", lw=.8); ax.set(title=f"{m}\nRMSE {r:.1f}", xlabel="predicted (out-of-fold)", ylabel="actual")
+        ax2.scatter(p, y - p, s=2, alpha=.25, color=BLUE); ax2.axhline(0, color="k", ls="--", lw=.8); ax2.set(title=f"{m}: residuals", xlabel="predicted", ylabel="actual - predicted")
+    fig.tight_layout(); fig.savefig(FIGS / "q1_pred_vs_actual_all_models.png", dpi=110); fig2.tight_layout(); fig2.savefig(FIGS / "q1_residuals_all_models.png", dpi=110)
+    # alpha vs CV RMSE (development set, engineered features, scaler fit per fold via pipeline)
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    X, yy, _, _ = data.q1_frame(); Xd, _, yd, _ = train_test_split(X, yy, test_size=0.2, random_state=SEED); Xd = Xd.reset_index(drop=True)
+    cv = KFold(5, shuffle=True, random_state=SEED); fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+    for a_, name, mk, grid in ((ax[0], "Ridge", Ridge, np.logspace(-1, 4, 20)), (ax[1], "Lasso", lambda alpha: Lasso(alpha=alpha, max_iter=20000), np.logspace(-2, 1.5, 16))):
+        rm = [float(np.sqrt(np.mean((yd - cross_val_predict(make_pipeline(LaunchFeatures("fe"), StandardScaler(), mk(alpha=g)), Xd, yd, cv=cv)) ** 2))) for g in grid]
+        a_.plot(grid, rm, "o-", color=BLUE); a_.set_xscale("log"); k = int(np.argmin(rm)); a_.plot(grid[k], rm[k], "o", color=ORG, ms=10)
+        a_.set(xlabel="alpha (penalty strength)", ylabel="CV RMSE", title=f"{name}: CV RMSE vs alpha (best alpha {grid[k]:.2g}, RMSE {rm[k]:.1f})")
+    fig.tight_layout(); fig.savefig(FIGS / "q1_cv_curve_alpha.png", dpi=130)
+
+
 def q2_plots():
     r = pd.read_csv(RESULTS / "q2_ranking.csv", index_col=0); b = pd.read_csv(RESULTS / "q2_bootstrap_importance.csv")
     top = r.index[:12]; lo = b[top].quantile(.05); hi = b[top].quantile(.95); med = b[top].median()
@@ -57,4 +80,4 @@ def q2_plots():
 
 
 if __name__ == "__main__":
-    q1_plots(); q2_plots(); print("figures written to", FIGS)
+    q1_plots(); q1_per_model_and_cv(); q2_plots(); print("figures written to", FIGS)
