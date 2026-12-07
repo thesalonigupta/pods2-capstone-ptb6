@@ -4,13 +4,7 @@ All numbers come from `results/`. Code: `src/q1_regression.py`, `src/q1_improve.
 
 ## 1. The data
 - File: `PTB_VI_Players.csv`, 12,000 players, one row each. Columns: `player_id`, 40 launch measures covering days 1-75, and `grand_depart` (the score).
-- The 40 measures group into themes:
-  - **Practice and play volume:** `days_since_signup`, `active_days`, `sessions`, `hours_played`, session-length measures, `mean_gap_days`, `longest_streak`, `weekend_hours`, `night_hours`, `riding_hours`, `distance_km`, `odometer_miles`, `competitive_hours`, `coop_hours`.
-  - **Challenges and variety:** `challenges_attempted`, `challenges_failed`, `activities_completed`, `races_entered`, `activity_types`, `districts_visited`, `practice_drills`, `route_replays`, `crashes`.
-  - **Social:** `interactions`, `unique_contacts`, `group_rides`.
-  - **Money and items:** `spokes_earned`, `spokes_spent`, `usd_spent`, `bikes_owned`, `upgrades_bought`, `cosmetics_bought`.
-  - **Fluff:** `bell_rings`, `photos_taken`, `radio_minutes`, `outfit_changes`, `pigeons_startled`.
-  - **Starting skill:** `tutorial_score`.
+- The 40 measures are defined one by one in the **data dictionary** (Appendix A at the end of this document); the spec's field guide (PDF pages 8-9) defines every one of them.
 - Target: `grand_depart`, the mean of six skill tests (0-1000). 9,600 players have it; 2,400 are blank and are the players we predict.
 - Rules from the spec for Q1/Q2: drop `player_id` (an ID, not information); use only these 40 measures (no weekly, outcome or league data).
 - Scores average 508 with SD 150 (min 5, max 973). That 150 is the yardstick: a model that always guesses the average misses by about 150.
@@ -82,6 +76,39 @@ See the "Reading the figures" list in `reports/q1_report.md`. Extra point on `q1
 6. **Refit-without checks (Racing vs Finance).** Retrain with variables removed (held at a constant) and compare RMSE: all 40; without `usd_spent`; without hours, riding hours, sessions and active days; `usd_spent` only; `hours_played` only; volume cluster only.
 7. **Cross-checks.** Lasso coefficients (`results/q2_lasso_coefs.csv`) and one-variable R^2.
 
+### 8.2b Shuffling explained with a 4-player toy example
+(Numbers invented for illustration.) Suppose the model predicts score ~ 300 + 3.3 x tutorial_score and the held-out players are:
+
+| Player | tutorial_score | Actual score | Prediction | Miss |
+|---|---|---|---|---|
+| A | 90 | 600 | 597 | 3 |
+| B | 80 | 540 | 564 | 24 |
+| C | 20 | 360 | 366 | 6 |
+| D | 10 | 330 | 333 | 3 |
+
+Typical miss (RMSE) is about 12 points. Now shuffle only the tutorial_score column among these four players (A gets D's 10, B gets C's 20, C gets B's 80, D gets A's 90). Everything else about each player stays the same. Predictions become A 333, B 366, C 564, D 597. Misses: 267, 174, 204, 267, a typical miss of about 230 points. The error jumped from about 12 to about 230, so tutorial_score is clearly important. If shuffling had changed nothing (as for `usd_spent`, where the miss stays at the same value before and after), the model was not using it.
+
+**Why shuffle instead of deleting the column?** Deleting a column requires retraining a new model, and a model retrained without it can pick up the slack from correlated columns, so a useful variable can look useless. Shuffling keeps the same trained model and the same column, but destroys only that column's link to the outcome, so it answers "how much does *this model* rely on it". (We also ran refit-without checks for the Racing vs Finance question, and they say the same thing for `usd_spent`.)
+
+**The `usd_spent` case:** shuffling it changed held-out RMSE by -0.006 points (zero). Spend is nonzero for only a few players and, once play is known, tells the model nothing new.
+
+### 8.2c Why permutation importance (and not the alternatives)
+- It is a standard method: Breiman (2001) introduced it for random forests, and scikit-learn provides `permutation_importance`. We wrote our own loop only because we shuffle twin columns together and recompute features after each shuffle.
+- It is measured on held-out players, so it reflects usefulness for predicting new players, not just fitting the training data.
+- **Versus coefficients:** coefficients depend on units and on which overlapping variables are in the model, so a big coefficient can be a quirk of how credit was split. They are not points of predictive value.
+- **Versus Lasso zeroing:** which variable survives among near-duplicates is close to arbitrary and changes by sample (we saw credit move between hours, sessions and active days).
+- **Versus raw correlation:** it ignores overlap. `activities_completed` has the highest one-variable R^2 (0.56) but a modest unique contribution, and `tutorial_score` has a modest R^2 (0.17) but the largest unique contribution. Correlation answers "tells the same story as the score", importance answers "adds information beyond the others".
+- **Weakness:** with overlapping columns, shuffling one of them leaves its twins in place, so the model can lean on those and the shuffled one looks less important than it is (and its ranking becomes unstable, as with `hours_played`). The fix we used: group shuffle. Shuffle the whole cluster together (play volume, 11 measures: 91 points) and shuffle the exact twins together (`distance_km` with `odometer_miles`). Conclusion: report overlapping variables as a group, not individually.
+
+### 8.2d The 30 bootstraps, simply
+1. Take the 9,600 players. Draw 9,600 players **with replacement** (a player can be picked twice or more). About 63% of distinct players appear; about 37% (1 in e) are never drawn.
+2. Train the model on the drawn players. Use the never-drawn players as an honest test group.
+3. On that test group, compute each variable's importance (shuffle test), and note the top 5.
+4. Repeat 30 times.
+5. Summaries: **top-5 share** = in what percent of the 30 repeats a variable was in the top 5. **5th to 95th percentile bar** = the range of its importance across the 30 repeats, dropping the most extreme 5% at each end.
+
+**Two different numbers, do not mix them up:** *importance* is in **score points** (how much the error rises when shuffled) and makes the ranking. *Top-5 share* is a **percentage of resamples** and checks whether the ranking can be trusted: 100% means it landed in the top 5 every time, 0% never. A variable can have a decent importance but a low top-5 share if it keeps swapping places with its substitutes (`competitive_hours`: importance 5.7 but top-5 share 13%).
+
 ### 8.3 Results
 | Variable | Held-out importance (RMSE pts) | In top 5 across bootstraps | Direction (Ridge, other variables held fixed) |
 |---|---|---|---|
@@ -111,3 +138,82 @@ See the "Reading the figures" list in `reports/q1_report.md`. Extra point on `q1
 3. Surprise: the tutorial score, taken before free play, is the strongest unique predictor. Skill shows up early.
 4. For a player: more regular practice and fewer failed attempts relative to activity go with higher scores.
 5. Limits: this is prediction, not cause. Talented players may play more because they enjoy it (reverse causation) and a hidden trait such as talent or motivation could drive both. Only an experiment (for example randomly assigning practice) could support "practising causes higher scores". Among correlated volume variables we cannot split credit individually.
+
+## Appendix A: Data dictionary (PTB_VI_Players.csv, 40 launch measures, days 1-75)
+Definitions follow the spec's field guide (PTB_VI_Capstone_Specs.pdf, pages 8-9). Day 1 was a Monday. Every player was active on at least two days. The tutorial happened before the first session; session totals exclude it. The spec defines all 40 columns; where it is silent we say so below.
+
+**Identity and target**
+| Column | What it measures |
+|---|---|
+| player_id | Unique ID. Used only to match rows; never a predictor. |
+| grand_depart | Outcome: mean of six skill tests (handling, speed, navigation, evasion, precision, strategy), 0 to 1,000, one decimal. Blank for the 2,400 test players. |
+
+**Starting skill and tenure**
+| Column | What it measures |
+|---|---|
+| tutorial_score | First tutorial ride, scored 0 to 100, before free play (a pre-play skill reading). |
+| days_since_signup | Calendar days from signup through day 75, inclusive (how long they have been around). |
+
+**How often and how long they play**
+| Column | What it measures |
+|---|---|
+| active_days | Distinct calendar days with at least one session. |
+| sessions | Number of play sessions (each belongs to its start date). |
+| hours_played | Total hours across all sessions, including time off the bike. |
+| mean_session_min | Mean session length, minutes. |
+| longest_session_min | Longest single session, minutes. |
+| sd_session_min | Population standard deviation of session length, minutes (how variable sessions are). |
+| mean_gap_days | Mean calendar gap between successive active dates; consecutive dates are 1 day apart (low = plays often). |
+| longest_streak | Most consecutive active days. |
+| weekend_hours | Hours in sessions that started on Saturday or Sunday. |
+| night_hours | Hours in sessions that started between midnight and 6 a.m. local time. |
+
+**Riding and modes**
+| Column | What it measures |
+|---|---|
+| riding_hours | Hours spent moving on a bicycle. |
+| distance_km | Total distance cycled, kilometers. |
+| odometer_miles | An independent bike-computer reading of distance, in miles, with small calibration errors (so it is essentially distance_km again, in miles). |
+| competitive_hours | Hours in competitive modes. |
+| coop_hours | Hours in cooperative modes (separate from competitive play). |
+
+**Challenges and variety**
+| Column | What it measures |
+|---|---|
+| challenges_attempted | Scored challenges attempted, including repeats and races. |
+| challenges_failed | Attempts that ended in failure. |
+| activities_completed | Successful challenges plus completed unscored errands. |
+| races_entered | Attempts in the race category. |
+| activity_types | Distinct challenge categories attempted, out of 12. |
+| districts_visited | City districts visited, out of 24. |
+| practice_drills | Unscored handling drills completed outside challenges. |
+| route_replays | Challenge attempts on a route the player had already tried. |
+| crashes | Recorded bicycle crashes across all modes. |
+
+**Social**
+| Column | What it measures |
+|---|---|
+| interactions | Direct exchanges with other players, including messages and trades. |
+| unique_contacts | Distinct other players involved in those exchanges. |
+| group_rides | Organized rides joined in cooperative mode. |
+
+**Money and items** (Spokes are the in-game currency, earned by play or bought with US dollars)
+| Column | What it measures |
+|---|---|
+| spokes_earned | Spokes earned through play. |
+| spokes_spent | Spokes spent on all in-game purchases. |
+| usd_spent | US dollars spent buying Spokes (real money). |
+| bikes_owned | Bicycles in the garage at the end of day 75, including the starter bike. |
+| upgrades_bought | Performance upgrades purchased with Spokes. |
+| cosmetics_bought | Cosmetic items purchased with Spokes. |
+
+**Fun extras** (the spec gives no further meaning; treat them as light-hearted engagement counts, and do not read more into them)
+| Column | What it measures |
+|---|---|
+| bell_rings | Times the player rang a bicycle bell. |
+| photos_taken | Photos saved with the in-game camera. |
+| radio_minutes | Minutes with the in-game radio on, across all sessions. |
+| outfit_changes | Number of outfit changes. |
+| pigeons_startled | Virtual pigeons disturbed while cycling. |
+
+Notes for the report: `distance_km` and `odometer_miles` are the same quantity measured twice. `hours_played` includes time off the bike, so `riding_hours` is the moving part. The spec does not say how the score depends on any of these columns; any explanation of "why" (for example failures marking weaker riders) is our interpretation, not something the spec states.

@@ -1,6 +1,6 @@
 # Q1: How accurately can you predict each rider's score?
 
-_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md)._
+_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md). Variable definitions: [data dictionary](../docs/q1_q2_explainer.md#appendix-a-data-dictionary-ptb_vi_playerscsv-40-launch-measures-days-1-75)._
 
 **D (what we did).** 9,600 labelled players, 40 launch measures only. We first lock away a random 20% (1,920 players, seed 42) as an untouched check set. On the other 7,680 we use the same 5 shuffled folds (seed 42) for every model; scaling, log transforms of skewed counts, alpha (RidgeCV / LassoCV inner CV) are fit inside training folds. Models: mean baseline, OLS, Ridge, Lasso, ElasticNet, each on raw and engineered features, plus gradient boosting. Final model refit on all 9,600 players after the check (`results/q1_test_predictions.csv`).
 

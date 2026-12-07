@@ -1,6 +1,6 @@
 # Q2: Which variables best predict performance?
 
-_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md)._
+_Background and plain-language detail: [docs/q1_q2_explainer.md](../docs/q1_q2_explainer.md). Variable definitions: [data dictionary](../docs/q1_q2_explainer.md#appendix-a-data-dictionary-ptb_vi_playerscsv-40-launch-measures-days-1-75)._
 
 **D.** Ridge on log-transformed original measures (no ratios, so permutation is clean). "Best" = increase in held-out RMSE when the variable is shuffled (3 repeats x 5 folds), plus how often it lands in the top 5 across 30 bootstrap resamples. `distance_km` and `odometer_miles` (same quantity twice) are shuffled together. Cross-checks: standardized Lasso coefficients (`results/q2_lasso_coefs.csv`, engineered names trace to originals), univariate R^2, refit-without comparisons.
 
