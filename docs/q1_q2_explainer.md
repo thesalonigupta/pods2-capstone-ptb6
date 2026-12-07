@@ -242,3 +242,39 @@ Definitions follow the spec's field guide (PTB_VI_Capstone_Specs.pdf, pages 8-9)
 | pigeons_startled | Virtual pigeons disturbed while cycling. |
 
 Notes for the report: `distance_km` and `odometer_miles` are the same quantity measured twice. `hours_played` includes time off the bike, so `riding_hours` is the moving part. The spec does not say how the score depends on any of these columns; any explanation of "why" (for example failures marking weaker riders) is our interpretation, not something the spec states.
+
+## 9. Feature engineering step 1: PCA (`src/q1_pca.py`)
+Results: `results/q1_pca_*.csv/json`; figures `results/figures/q1_pca_*.png`. Same locked 20% and same 5 folds as Q1.
+
+**What PCA does.** Many of the 40 measures say the same thing (43 pairs correlate above 0.9). PCA invents new columns ("components", PCs) that are mixtures of the old ones: PC1 is the single direction along which players differ most, PC2 the next most different direction that is unrelated to PC1, and so on. The components are uncorrelated, and the first few can hold most of the information. Steps: log1p the measures, standardize (mean 0, SD 1, so big-number columns do not dominate), then PCA. Scaler and PCA are fitted only on the training part of each fold. The target is never used.
+
+**What the components mean** (loadings = how much each original measure contributes; see `q1_pca_loadings.png`):
+| PC | Share of variance | Plain name | Correlation with score |
+|---|---|---|---|
+| 1 | 62% | Overall play volume (hours, distance, challenges, activities, spokes earned; slightly negative on gap between play days) | 0.72 |
+| 2 | 5% | Few long sessions vs many short ones (session length vs active days/sessions) | -0.10 |
+| 3 | 4% | Spender/collector (usd, cosmetics, upgrades, bikes) vs social (contacts, interactions) | 0.16 |
+| 4 | 3.5% | Social/co-op vs competitive | -0.01 |
+| 5 | 3% | Tenure and long gaps vs tutorial and streaks | -0.15 |
+| 6 | 2.6% | Tutorial score | 0.34 |
+Five components keep 77% of the variation, ten keep 87%.
+
+**Results (CV RMSE, development set; locked check in the CSV).**
+| Model | Components | CV RMSE | Locked check |
+|---|---|---|---|
+| Mean baseline | - | 150.2 | |
+| Current Q1: Lasso (engineered, no PCA) | - | 80.6 | 81.7 |
+| PCA of logged 40, OLS/Ridge/Lasso | 36 | 81.1 | 82.1 |
+| PCA of logged 40, OLS/Ridge/Lasso | 25 (smaller, nearly as good) | 81.4 | 82.4 |
+| PCA of logged + ratios, Ridge | 31 | 80.7 | 81.8 |
+| PCA of logged + ratios, OLS | 22 | 81.1 | 82.0 |
+| PCA + gradient boosting | 22-36 | 83.3-83.5 | 84.5-85.0 |
+
+**Findings.**
+1. PCA does not beat the current model. At best it ties (80.7 vs 80.6, well inside fold noise of 0.6). That is expected: OLS on all components is mathematically the same model as OLS on all the original columns, just rotated. Regularized models already handle correlated columns, so PCA's main benefit (fewer, uncorrelated inputs) is not needed for accuracy.
+2. Variance is not relevance. PC1 (62%) predicts the score best, but one component alone gives RMSE about 105. Accuracy jumps only when PC6 enters (RMSE 98 to 84 for the logged version): it is mostly `tutorial_score`, which explains little variance (so PCA ranks it 6th) but a lot of score. Keeping only the top few components would throw away the most useful signal. This is why the number of components is chosen by CV (the score), not by the scree plot.
+3. About 25 of 40 components are needed to get within 0.3 of the best, so the data are not very compressible for prediction even though PC1 alone holds 62% of the variation. The rest is many small, independent bits of signal.
+4. Boosting does worse on components (83.4 vs 81.8 on original columns): rotating mixes columns that trees would split on separately.
+5. Caveat: choosing k on the same folds is slightly optimistic; the locked check (about 1 point higher for every model, as in Q1) is the honest number.
+
+**What this means for Q2.** Q2 needs a ranked list of named variables and a plain-English explanation. Components are mixtures of up to 40 columns, so "PC3 matters" is much harder to explain and cannot answer the Racing vs Finance question directly. Better uses: (a) PC1 shows play volume is one dominant theme, supporting the group-importance result; (b) the PC loadings explain why single-variable importances are unstable (they share the same signal); (c) the PC6/`tutorial_score` finding agrees with Q2's ranking. Recommendation: keep Q2 on original (logged) variables with grouped importance; use PCA as a supporting explanation, not as the ranking.
