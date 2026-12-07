@@ -278,3 +278,35 @@ Five components keep 77% of the variation, ten keep 87%.
 5. Caveat: choosing k on the same folds is slightly optimistic; the locked check (about 1 point higher for every model, as in Q1) is the honest number.
 
 **What this means for Q2.** Q2 needs a ranked list of named variables and a plain-English explanation. Components are mixtures of up to 40 columns, so "PC3 matters" is much harder to explain and cannot answer the Racing vs Finance question directly. Better uses: (a) PC1 shows play volume is one dominant theme, supporting the group-importance result; (b) the PC loadings explain why single-variable importances are unstable (they share the same signal); (c) the PC6/`tutorial_score` finding agrees with Q2's ranking. Recommendation: keep Q2 on original (logged) variables with grouped importance; use PCA as a supporting explanation, not as the ranking.
+
+## 10. Feature engineering step 2: PCA to make synthetic features (`src/q1_pca_synthetic.py`)
+Results: `results/q1_pca_synthetic_results.csv`, `results/q1_pca_group_loadings.csv`; figures `q1_pca_group_loadings.png`, `q1_pca_synthetic_compare.png`. Same locked 20% and 5 folds; scaler and PCA fitted on training folds only.
+
+**Idea.** Instead of replacing all 40 columns (section 9), compress only each cluster of near-duplicate columns into one synthetic "summary" column and keep everything else as is.
+| Synthetic feature | Built from | Variance kept by PC1 |
+|---|---|---|
+| play_volume_pc1 | hours, riding hours, distance km, odometer miles, spokes earned, activities, challenges attempted, weekend hours | 96% |
+| play_frequency_pc1 | active days, sessions | 99% |
+| session_length_pc1 | mean, SD, longest session | 97% |
+| purchases_pc1 | spokes spent, upgrades, cosmetics, bikes owned | 85% |
+| social_pc1 | interactions, contacts, group rides, co-op hours | 90% |
+Loadings are all the same sign and similar size, so each synthetic feature is roughly "the average of its group". Variants: A = one component per group (replacing the group), B = two per group, C = keep all original columns and add the top 3 or 6 global PCs. Each was also tried together with the ratio features.
+
+**Results (CV RMSE, locked check in parentheses; Lasso, the best learner everywhere).**
+| Features | CV | Locked |
+|---|---|---|
+| Logged only | 81.0 | 82.1 |
+| Current Q1: logged + ratios | **80.6** | **81.7** |
+| A: group PCA | 81.3 | 82.4 |
+| A + ratios | 80.7 | 81.7 |
+| B: 2 comps per group | 81.2 | 82.3 |
+| B + ratios | 80.7 | 81.7 |
+| C1/C2: originals + global PCs | 81.0 | 82.1 |
+| C + ratios | 80.6 | 81.7 |
+
+**What it means.**
+1. Synthetic PCA features do not improve accuracy. Every variant lands within 0.1 to 0.3 of the current model, far inside the fold noise of 0.6. Group PCA is slightly worse alone (81.3 vs 81.0): collapsing a group throws away its small differences, and those differences (for example distance vs hours) carry a little signal.
+2. Variant C is identical to the baseline, which is expected and a useful thing to explain: components are weighted sums of columns already in the model, so a linear regression cannot gain anything from them. Adding them creates no new information. PCA features can only help a model that cannot already form sums itself (e.g. a tree model, or a heavy penalty), not OLS/Ridge/Lasso.
+3. Compression is nearly free: replacing 8 columns by 1 for play volume costs only about 0.2 RMSE. That is the real value of PCA here: a simpler model (about 27 inputs rather than 40) with the same accuracy, and cleaner explanations, since "play volume" is one named quantity.
+4. The accuracy floor of roughly 80 to 81 stays put across logs, ratios, PCA, interactions and boosting, which supports the noise-floor reading from Q1: the remaining error is mostly not in the measures we have.
+5. For Q2: group PCA gives named, explainable units that match the "group importance" idea (play volume vs purchases vs social) while avoiding the problem that duplicated columns split credit. It is a reasonable way to define the groups for Q2's group importance, and the group results can be reported as importance of "play_volume" etc. Individual-variable ranking stays on the original logged columns.

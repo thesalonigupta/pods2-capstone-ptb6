@@ -11,3 +11,4 @@ python -m src.q34_improve monetization
 python -m src.q5_segmentation
 python -m src.plots_q1_q2
 python -m src.q1_pca
+python -m src.q1_pca_synthetic
