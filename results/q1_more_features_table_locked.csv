@@ -1,0 +1,8 @@
+experiment,OLS,Ridge,Lasso,ElasticNet
+Baseline: log + all 10 ratios,81.71,81.68,81.66,81.71
+3. clip at 1% / 99%,81.93,81.87,81.87,81.9
+3. clip at 2.5% / 97.5%,82.31,82.28,82.29,82.34
+5. Lasso-selected columns only (no interactions),81.73,81.74,81.71,81.74
+5. interactions + squares of Lasso-selected columns,83.62,82.07,81.75,82.1
+5. Lasso 1-SE selected columns only (no interactions),81.62,81.63,81.62,81.63
+5. interactions + squares of Lasso 1-SE selected columns,81.85,81.79,81.69,81.78
