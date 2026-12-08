@@ -367,7 +367,7 @@ Results: `results/q1_more_features_*.csv`; figure `q1_ratio_ablation.png`. Model
 * The other eight ratios change the error by 0.00 to 0.01. Reason for six of them: `hours per active day`, `sessions per active day`, `attempts per hour` and `crash rate` are *differences of logs* (log hours - log active days), which a linear model can already form from the logged columns, so they carry no new information by construction.
 * All ratios together improve on log-only by 0.37 (SE 0.11): real but small. Almost all of it comes from the two ratios above.
 
-**3. Clipping extremes** (cut at the training fold's percentiles): worse. 1%/99%: 80.73 (+0.09 vs baseline 80.64); 2.5%/97.5%: 81.08 (+0.44). The extreme players are real heavy players with genuinely high scores; cutting them removes signal. Do not clip.
+**3. Clipping extremes** (cut at the training fold's percentiles): no help, at best a tiny loss. 1%/99%: 80.73 vs baseline 80.64 (+0.09, well inside fold noise of about 0.6, though it was slightly worse in the folds, paired SE 0.015); 2.5%/97.5%: 81.08 (+0.44, a clearer but still small loss). Honest reading: clipping does not improve accuracy, and mild clipping is practically the same as not clipping. A possible reason is that extreme players are genuine heavy players whose scores are also high (the log already tames them), but we did not test that explanation. Decision: skip clipping, since it adds a step with no benefit.
 
 **5. Interactions** (products and squares of the columns Lasso selects inside each fold):
 | Columns | OLS | Ridge | Lasso | ElasticNet |
