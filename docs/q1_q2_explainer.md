@@ -450,3 +450,23 @@ The *mean* shrinks big groups toward zero (the volume group looks tiny because e
 * Restricting the random draws to columns outside play volume and the tutorial (so no group can win just by containing the strongest signals): median 3.5, and still only 3% are as low as money.
 * For play volume's size (8 columns): random 8-column groups have median 12.8; volume at 35.6 is higher than 84% of random groups.
 Conclusion: a group of 5 columns has no built-in reason to score near 0. Money scores near 0 because its columns carry no extra information about the score, not because the group is small. More columns on the Racing side do not explain the result.
+
+## 16. Why the Q2 ranking cannot use the ratio features (`src/q2_group_with_ratios.py`)
+Results: `results/q2_group_importance_with_ratios.csv`. Ridge on logs + the 10 ratios (CV RMSE 80.78). To shuffle a group we scramble its original columns among held-out players, then recompute logs and ratios from the scrambled data.
+
+| Group | Shuffle, logs only (section 14) | Shuffle, with ratios |
+|---|---|---|
+| Competitive and social | 6.3 | **390** |
+| Failures and crashes | 13.7 | **357** |
+| Play volume | 35.1 | **241** |
+| Tutorial score | 26.1 | 24.5 |
+| Play regularity | 13.2 | 14.7 |
+| Money | 0.07 | **12.3** |
+| Variety and practice | 11.5 | 11.3 |
+| Tenure / Session length / Quirky | 0.0 to 1.4 | 0.0 to 0.5 |
+
+**Why it breaks.** Ratios are built from columns in different groups (fail rate = failed (Failures group) ÷ attempted (Play volume group); competitive share = competitive hours (Competitive group) ÷ hours played (Volume group); spend rate = spokes spent (Money) ÷ spokes earned (Volume); paid_any comes from usd_spent (Money)). Scrambling one group while the others stay in place produces impossible players. For example, after shuffling only the failures group, **26% of players have more failures than attempts**. The model then sees ratios far outside anything real and its error explodes. The 390 / 357 / 241 points measure that breakage, not real importance. Money jumps from 0.07 to 12.3 for the same reason (its spend-rate ratio is wrecked).
+
+**What survives.** Groups whose columns do not feed a ratio (Tutorial, Play regularity, Variety and practice, Tenure, Quirky) hardly change (differences under 2 points). So the findings that do not depend on ratios are stable, and the ratio version simply is not a valid way to rank groups.
+
+**Decision.** Keep the Q2 ranking on logs only (RMSE 81.1, about 0.3 worse than with ratios). The ratio information is still represented through its ingredient columns. For the report: "Ratios help prediction slightly (80.6 vs 81.1) but make permutation importance meaningless, because shuffling creates impossible players, so we ranked on the original measures."
