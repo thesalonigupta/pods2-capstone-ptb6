@@ -1,0 +1,14 @@
+,cv_rmse,cv_rmse,cv_rmse,cv_rmse,cv_rmse,locked_check_rmse,locked_check_rmse,locked_check_rmse,locked_check_rmse,locked_check_rmse
+model,OLS,Ridge,Lasso,ElasticNet,HistGB,OLS,Ridge,Lasso,ElasticNet,HistGB
+features,,,,,,,,,,
+"raw (no logs, no PCA)",86.84,86.82,86.77,86.81,82.1,87.24,87.23,87.24,87.22,84.35
+log only (no PCA),81.17,81.13,81.01,81.11,82.1,82.05,82.07,82.06,82.07,84.35
+"ratios (Q1 engineered, no PCA)",80.84,80.78,80.64,80.74,81.84,81.71,81.68,81.66,81.71,83.6
+"A: group PCA, 1 comp/group",81.33,81.33,81.25,81.32,82.42,82.28,82.29,82.35,82.31,84.66
+"A: group PCA, 1 comp/group + ratios",80.8,80.8,80.74,80.78,81.68,81.67,81.67,81.71,81.68,84.09
+"B: group PCA, 2 comps/group",81.31,81.3,81.23,81.29,82.54,82.21,82.23,82.28,82.26,84.87
+"B: group PCA, 2 comps/group + ratios",80.82,80.81,80.71,80.77,81.71,81.75,81.73,81.74,81.74,84.07
+C1: originals + top 3 global PCs,81.17,81.13,81.01,81.11,82.17,82.05,82.07,82.06,82.07,84.4
+C1: originals + top 3 global PCs + ratios,80.84,80.78,80.64,80.75,81.85,81.71,81.68,81.66,81.71,83.94
+C2: originals + top 6 global PCs,81.17,81.13,81.0,81.11,82.24,82.05,82.07,82.07,82.07,84.27
+C2: originals + top 6 global PCs + ratios,80.84,80.78,80.64,80.73,81.86,81.71,81.68,81.67,81.71,83.93

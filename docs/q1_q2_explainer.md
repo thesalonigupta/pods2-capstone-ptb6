@@ -242,3 +242,93 @@ Definitions follow the spec's field guide (PTB_VI_Capstone_Specs.pdf, pages 8-9)
 | pigeons_startled | Virtual pigeons disturbed while cycling. |
 
 Notes for the report: `distance_km` and `odometer_miles` are the same quantity measured twice. `hours_played` includes time off the bike, so `riding_hours` is the moving part. The spec does not say how the score depends on any of these columns; any explanation of "why" (for example failures marking weaker riders) is our interpretation, not something the spec states.
+
+## 9. Feature engineering step 1: PCA (`src/q1_pca.py`)
+Results: `results/q1_pca_*.csv/json`; figures `results/figures/q1_pca_*.png`. Same locked 20% and same 5 folds as Q1.
+
+**What PCA does.** Many of the 40 measures say the same thing (43 pairs correlate above 0.9). PCA invents new columns ("components", PCs) that are mixtures of the old ones: PC1 is the single direction along which players differ most, PC2 the next most different direction that is unrelated to PC1, and so on. The components are uncorrelated, and the first few can hold most of the information. Steps: log1p the measures, standardize (mean 0, SD 1, so big-number columns do not dominate), then PCA. Scaler and PCA are fitted only on the training part of each fold. The target is never used.
+
+**What the components mean** (loadings = how much each original measure contributes; see `q1_pca_loadings.png`):
+| PC | Share of variance | Plain name | Correlation with score |
+|---|---|---|---|
+| 1 | 62% | Overall play volume (hours, distance, challenges, activities, spokes earned; slightly negative on gap between play days) | 0.72 |
+| 2 | 5% | Few long sessions vs many short ones (session length vs active days/sessions) | -0.10 |
+| 3 | 4% | Spender/collector (usd, cosmetics, upgrades, bikes) vs social (contacts, interactions) | 0.16 |
+| 4 | 3.5% | Social/co-op vs competitive | -0.01 |
+| 5 | 3% | Tenure and long gaps vs tutorial and streaks | -0.15 |
+| 6 | 2.6% | Tutorial score | 0.34 |
+Five components keep 77% of the variation, ten keep 87%.
+
+**Results (CV RMSE, development set; locked check in the CSV).**
+| Model | Components | CV RMSE | Locked check |
+|---|---|---|---|
+| Mean baseline | - | 150.2 | |
+| Current Q1: Lasso (engineered, no PCA) | - | 80.6 | 81.7 |
+| PCA of logged 40, OLS/Ridge/Lasso | 36 | 81.1 | 82.1 |
+| PCA of logged 40, OLS/Ridge/Lasso | 25 (smaller, nearly as good) | 81.4 | 82.4 |
+| PCA of logged + ratios, Ridge | 31 | 80.7 | 81.8 |
+| PCA of logged + ratios, OLS | 22 | 81.1 | 82.0 |
+| PCA + gradient boosting | 22-36 | 83.3-83.5 | 84.5-85.0 |
+
+**Findings.**
+1. PCA does not beat the current model. At best it ties (80.7 vs 80.6, well inside fold noise of 0.6). That is expected: OLS on all components is mathematically the same model as OLS on all the original columns, just rotated. Regularized models already handle correlated columns, so PCA's main benefit (fewer, uncorrelated inputs) is not needed for accuracy.
+2. Variance is not relevance. PC1 (62%) predicts the score best, but one component alone gives RMSE about 105. Accuracy jumps only when PC6 enters (RMSE 98 to 84 for the logged version): it is mostly `tutorial_score`, which explains little variance (so PCA ranks it 6th) but a lot of score. Keeping only the top few components would throw away the most useful signal. This is why the number of components is chosen by CV (the score), not by the scree plot.
+3. About 25 of 40 components are needed to get within 0.3 of the best, so the data are not very compressible for prediction even though PC1 alone holds 62% of the variation. The rest is many small, independent bits of signal.
+4. Boosting does worse on components (83.4 vs 81.8 on original columns): rotating mixes columns that trees would split on separately.
+5. Caveat: choosing k on the same folds is slightly optimistic; the locked check (about 1 point higher for every model, as in Q1) is the honest number.
+
+**What this means for Q2.** Q2 needs a ranked list of named variables and a plain-English explanation. Components are mixtures of up to 40 columns, so "PC3 matters" is much harder to explain and cannot answer the Racing vs Finance question directly. Better uses: (a) PC1 shows play volume is one dominant theme, supporting the group-importance result; (b) the PC loadings explain why single-variable importances are unstable (they share the same signal); (c) the PC6/`tutorial_score` finding agrees with Q2's ranking. Recommendation: keep Q2 on original (logged) variables with grouped importance; use PCA as a supporting explanation, not as the ranking.
+
+## 10. Feature engineering step 2: PCA to make synthetic features (`src/q1_pca_synthetic.py`)
+Results: `results/q1_pca_synthetic_results.csv`, `results/q1_pca_group_loadings.csv`; figures `q1_pca_group_loadings.png`, `q1_pca_synthetic_compare.png`. Same locked 20% and 5 folds; scaler and PCA fitted on training folds only.
+
+**Idea.** Instead of replacing all 40 columns (section 9), compress only each cluster of near-duplicate columns into one synthetic "summary" column and keep everything else as is.
+| Synthetic feature | Built from | Variance kept by PC1 |
+|---|---|---|
+| play_volume_pc1 | hours, riding hours, distance km, odometer miles, spokes earned, activities, challenges attempted, weekend hours | 96% |
+| play_frequency_pc1 | active days, sessions | 99% |
+| session_length_pc1 | mean, SD, longest session | 97% |
+| purchases_pc1 | spokes spent, upgrades, cosmetics, bikes owned | 85% |
+| social_pc1 | interactions, contacts, group rides, co-op hours | 90% |
+Loadings are all the same sign and similar size, so each synthetic feature is roughly "the average of its group". Variants: A = one component per group (replacing the group), B = two per group, C = keep all original columns and add the top 3 or 6 global PCs. Each was also tried together with the ratio features.
+
+**Results (CV RMSE, locked check in parentheses; Lasso, the best learner everywhere).**
+| Features | CV | Locked |
+|---|---|---|
+| Logged only | 81.0 | 82.1 |
+| Current Q1: logged + ratios | **80.6** | **81.7** |
+| A: group PCA | 81.3 | 82.4 |
+| A + ratios | 80.7 | 81.7 |
+| B: 2 comps per group | 81.2 | 82.3 |
+| B + ratios | 80.7 | 81.7 |
+| C1/C2: originals + global PCs | 81.0 | 82.1 |
+| C + ratios | 80.6 | 81.7 |
+
+**What it means.**
+1. Synthetic PCA features do not improve accuracy. Every variant lands within 0.1 to 0.3 of the current model, far inside the fold noise of 0.6. Group PCA is slightly worse alone (81.3 vs 81.0): collapsing a group throws away its small differences, and those differences (for example distance vs hours) carry a little signal.
+2. Variant C is identical to the baseline, which is expected and a useful thing to explain: components are weighted sums of columns already in the model, so a linear regression cannot gain anything from them. Adding them creates no new information. PCA features can only help a model that cannot already form sums itself (e.g. a tree model, or a heavy penalty), not OLS/Ridge/Lasso.
+3. Compression is nearly free: replacing 8 columns by 1 for play volume costs only about 0.2 RMSE. That is the real value of PCA here: a simpler model (about 27 inputs rather than 40) with the same accuracy, and cleaner explanations, since "play volume" is one named quantity.
+4. The accuracy floor of roughly 80 to 81 stays put across logs, ratios, PCA, interactions and boosting, which supports the noise-floor reading from Q1: the remaining error is mostly not in the measures we have.
+5. For Q2: group PCA gives named, explainable units that match the "group importance" idea (play volume vs purchases vs social) while avoiding the problem that duplicated columns split credit. It is a reasonable way to define the groups for Q2's group importance, and the group results can be reported as importance of "play_volume" etc. Individual-variable ranking stays on the original logged columns.
+
+### 10b. Full comparison: every model under every feature set
+Cells are CV RMSE (locked 20% check in brackets), same folds and split for every cell, from `results/q1_pca_synthetic_results.csv`. Gradient boosting was dropped from this table as not relevant to the feature-engineering question (its numbers remain in the CSV).
+
+| Feature set | OLS | Ridge | Lasso | ElasticNet |
+|---|---|---|---|---|
+| raw (no logs, no PCA) | 86.8 (87.2) | 86.8 (87.2) | 86.8 (87.2) | 86.8 (87.2) |
+| log only (no PCA) | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) |
+| ratios (Q1 engineered, no PCA) | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.7 (81.7) |
+| A: group PCA, 1 comp/group | 81.3 (82.3) | 81.3 (82.3) | 81.3 (82.3) | 81.3 (82.3) |
+| A: group PCA, 1 comp/group + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.7 (81.7) | 80.8 (81.7) |
+| B: group PCA, 2 comps/group | 81.3 (82.2) | 81.3 (82.2) | 81.2 (82.3) | 81.3 (82.3) |
+| B: group PCA, 2 comps/group + ratios | 80.8 (81.8) | 80.8 (81.7) | 80.7 (81.7) | 80.8 (81.7) |
+| C1: originals + top 3 global PCs | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) |
+| C1: originals + top 3 global PCs + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.8 (81.7) |
+| C2: originals + top 6 global PCs | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) |
+| C2: originals + top 6 global PCs + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.7 (81.7) |
+
+How to read it: compare across a row to see the models, down a column to see what the features do.
+* Linear models (OLS, Ridge, Lasso, ElasticNet) barely differ within a row (they differ by 0.1 to 0.2). Differences between feature sets are what matter, and PCA never gives a lower number than the same row without PCA: group PCA is 0.0 to 0.3 worse, and originals plus global PCs is identical to the baseline (a weighted sum of columns the model already has).
+* Logs are the big step (86.8 to 81.2); ratios add about 0.4; PCA adds nothing.
+* Best cell remains Lasso on logs + ratios, no PCA: 80.6 CV, 81.7 locked.
