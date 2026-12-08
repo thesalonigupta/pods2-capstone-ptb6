@@ -15,3 +15,4 @@ python -m src.q1_pca_synthetic
 python -m src.q2_feature_selection
 python -m src.q1_more_features
 python -m src.q2_group_importance
+python -m src.q2_group_controls
