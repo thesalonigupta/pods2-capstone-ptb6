@@ -1,0 +1,29 @@
+experiment,group,mean_diff_vs_base,se
+Baseline: log + all 10 ratios,base,0.0,0.0
+Log only (no ratios),ratio,0.36708720877552137,0.10874779136789015
+1a. log + only r_hours_per_active_day,ratio_add,0.3671010860869643,0.10873891173180858
+1a. log + only r_sessions_per_active_day,ratio_add,0.36708354307276353,0.10875173545008311
+1a. log + only r_active_share,ratio_add,0.375890926445183,0.10945335644872889
+1a. log + only r_fail_rate,ratio_add,0.28125649005511943,0.05393553651721994
+1a. log + only r_riding_share,ratio_add,0.3690747467036374,0.11163848010438762
+1a. log + only r_competitive_share,ratio_add,0.1442933964294383,0.09875292093387734
+1a. log + only r_spokes_spend_rate,ratio_add,0.3353351243893826,0.10278703288671333
+1a. log + only r_attempts_per_hour,ratio_add,0.3748078324162464,0.10325367996073169
+1a. log + only r_crash_rate,ratio_add,0.38560060863922274,0.10321988133319476
+1a. log + only paid_any,ratio_add,0.36834029970450216,0.10806529092939443
+1b. all ratios except r_hours_per_active_day,ratio_drop,-5.232127935528297e-06,1.0865376481543728e-05
+1b. all ratios except r_sessions_per_active_day,ratio_drop,2.9332478419519248e-06,5.900868239527526e-06
+1b. all ratios except r_active_share,ratio_drop,-6.9370746814456655e-06,3.570890041881199e-06
+1b. all ratios except r_fail_rate,ratio_drop,0.14848081404824712,0.0928516034605599
+1b. all ratios except r_riding_share,ratio_drop,0.0008315195816805954,0.0031838014056818245
+1b. all ratios except r_competitive_share,ratio_drop,0.28283599517357344,0.03059357121265573
+1b. all ratios except r_spokes_spend_rate,ratio_drop,-0.0031283541341082357,0.021130202949826152
+1b. all ratios except r_attempts_per_hour,ratio_drop,0.00649165834116161,0.006586491054699034
+1b. all ratios except r_crash_rate,ratio_drop,-0.009033568798415104,0.006989473206494121
+1b. all ratios except paid_any,ratio_drop,-0.00029317101619881215,0.0008282747376341616
+3. clip at 1% / 99%,clip,0.09147785069692134,0.015118271479008823
+3. clip at 2.5% / 97.5%,clip,0.43711523929166274,0.053727087483270666
+5. interactions + squares of Lasso-selected columns,inter,0.09685960501026614,0.08869540869298927
+5. Lasso-selected columns only (no interactions),inter_ref,0.032394984896006916,0.024887914592095717
+5. interactions + squares of Lasso 1-SE selected columns,inter,-0.01863400390962795,0.11013785451029567
+5. Lasso 1-SE selected columns only (no interactions),inter_ref,0.130841411526535,0.10071615882206349

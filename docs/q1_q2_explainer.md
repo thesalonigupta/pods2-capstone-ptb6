@@ -358,3 +358,42 @@ Results: `results/q2_selection_*.csv`, `results/q2_pigeons_check.json`; figures 
 3. Dropped by all four methods: for example mean_session_min, longest_session_min, mean_gap_days, night_hours, coop_hours, races_entered, districts_visited, interactions, group_rides, spokes_spent, cosmetics_bought, photos_taken, outfit_changes. Caution: several (like mean_gap_days, r = -0.52 alone) are strongly related to the score by themselves; they are dropped because their information is already carried by other columns.
 4. p-value and forest rules fail here, and the reason is the correlated columns (same lesson as the EDA). With many near-duplicates, each looks "not significant" because the others cover for it (p-values), so the p-value rule threw away whole families like play volume and kept only 7 columns. The forest does the opposite: it keeps 5 near-identical volume columns (hours, riding hours, distance, odometer, spokes) and drops useful but different ones like practice_drills and activity_types. Both lose about 4 RMSE. So: use Lasso for dropping columns when predictors overlap; do not use single-column p-values.
 5. For Q2: the Lasso survivors plus the group-importance result give a defensible short list. Say "dropped" means "adds nothing once the kept columns are present", not "has no relationship with the score".
+
+## 12. More Q1 feature experiments: ratio ablation, clipping, interactions (`src/q1_more_features.py`)
+Results: `results/q1_more_features_*.csv`; figure `q1_ratio_ablation.png`. Models unchanged (OLS, Ridge, Lasso, ElasticNet), same locked 20% and 5 folds as Q1.
+
+**1. Ratio ablation** (Lasso; each ratio added alone to log-only 81.0, or removed from the full set 80.6).
+* Only two ratios matter: **fail rate** (failed ÷ attempted) and **competitive share** (competitive hours ÷ hours played). Removing competitive share costs 0.28 RMSE (paired fold-to-fold SE 0.03), removing fail rate costs 0.15.
+* The other eight ratios change the error by 0.00 to 0.01. Reason for six of them: `hours per active day`, `sessions per active day`, `attempts per hour` and `crash rate` are *differences of logs* (log hours - log active days), which a linear model can already form from the logged columns, so they carry no new information by construction.
+* All ratios together improve on log-only by 0.37 (SE 0.11): real but small. Almost all of it comes from the two ratios above.
+
+**3. Clipping extremes** (cut at the training fold's percentiles): worse. 1%/99%: 80.73 (+0.09 vs baseline 80.64); 2.5%/97.5%: 81.08 (+0.44). The extreme players are real heavy players with genuinely high scores; cutting them removes signal. Do not clip.
+
+**5. Interactions** (products and squares of the columns Lasso selects inside each fold):
+| Columns | OLS | Ridge | Lasso | ElasticNet |
+|---|---|---|---|---|
+| Baseline (50 columns) | 80.84 | 80.78 | 80.64 | 80.74 |
+| Lasso-selected (about 18), no interactions | 80.69 | 80.71 | 80.67 | 80.71 |
+| + interactions and squares (about 170 terms) | **83.96** | 81.03 | 80.74 | 81.01 |
+| Lasso 1-SE selected (about 11), no interactions | 80.78 | 80.78 | 80.77 | 80.78 |
+| + interactions and squares (about 77 terms) | 80.93 | 80.67 | 80.62 | 80.65 |
+Interactions give no real gain (best 80.62 vs 80.64 baseline, far inside noise 0.1 to 0.6). The OLS jump to 83.96 is a textbook overfitting example: with about 170 terms, OLS fits noise in the training folds and does worse on new players, while Lasso, which shrinks unneeded terms to 0, is unaffected. Locked-check numbers are in `q1_more_features_table_locked.csv` (baseline 81.66, all other cells 81.6 to 82.3, OLS with interactions 83.6).
+
+**Conclusion for Q1:** nothing beats the current Lasso on log + ratios (80.6 / 81.7). A smaller model with the same accuracy exists (11 to 18 columns), and only two ratios carry the benefit.
+
+## 13. How we avoid leakage and overfitting (plain language)
+**Leakage** = anything about the held-out players influencing how the model is built, so the score looks better than it will be on new players. **Overfitting** = a model memorizing noise in the players it learned from.
+
+What we do, step by step:
+1. **Three groups of players.** 20% (1,920) locked away; the other 80% used for 5-fold cross-validation (train on 4 parts, score on the 5th, rotate). The 2,400 players with blank scores are never used to fit anything.
+2. **Everything that learns from data is fitted inside the training part of each fold**: standardizing (means/SDs), PCA, clipping limits, Lasso/p-value/forest column selection, the penalty strength (chosen by a second CV inside the training part). Then the already-fitted rule is applied to the held-out part. This is why each step is a scikit-learn *pipeline*: the whole recipe is refitted per fold.
+3. **Stateless steps are safe**: log and ratios use no fitted numbers, so they cannot leak.
+4. **No target in features**: only the 40 launch measures; no outcomes, weekly or league data; `player_id` dropped.
+5. **Penalties and selection fight overfitting**: Ridge/Lasso shrink coefficients; Lasso removes unneeded columns; fewer columns means fewer chances to fit noise. Same folds for every model, so comparisons are fair.
+6. **Honest reporting**: the final number is from the locked 20%, and we report fold-to-fold noise (about 0.6) so tiny differences are not over-read.
+
+Known imperfections (say these in the report):
+* Choosing among many experiments on the same CV folds makes the best one slightly optimistic. The locked set shows this: about 1 point higher than CV for every model.
+* We have looked at the locked-check numbers while running many experiments. Decisions were made on CV, and no result depended on the locked number, but if we kept tuning against it the check would stop being independent. For the report, quote the locked number for the final chosen model only.
+* The number of PCA components was chosen on the same folds (section 9); the ratio features were chosen by reasoning, not by testing each one; and the earlier interaction test in `q1_improve.py` picked its 10 leading columns by looking at all development data. The new interaction test (section 12) fixes that by selecting columns inside each fold.
+* Column lists shown for explanation (which columns Lasso keeps) were fitted on the 80% development players only, never on the locked 20% or the blank-score players.
