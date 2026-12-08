@@ -1,0 +1,6 @@
+selection,OLS,Ridge,Lasso,ElasticNet,columns kept
+Keep all (current Q1 set),80.84,80.78,80.64,80.74,50.0
+Lasso: drop zero coefficients,80.69,80.71,80.67,80.71,18.2
+Lasso 1-SE rule (stricter),80.78,80.78,80.77,80.78,10.8
+OLS p-value > 0.05,85.01,85.01,85.08,85.02,7.4
+Random forest: below-average importance,84.46,84.45,84.45,84.45,8.2

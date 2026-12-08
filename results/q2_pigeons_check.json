@@ -1,0 +1,8 @@
+{
+  "corr_with_score_alone": 0.6576505943281254,
+  "ols_p_value_given_others": 0.63755136327958,
+  "ols_coef_points_per_sd": 1.1183435482063806,
+  "lasso_coef": 0.5282540229008651,
+  "cv_rmse_with": 80.84002602611261,
+  "cv_rmse_without": 80.82497576538209
+}
