@@ -12,7 +12,9 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.base import BaseEstimator, TransformerMixin, clone
 from sklearn.decomposition import PCA
-from sklearn.linear_model import LassoCV, LinearRegression, RidgeCV
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import ElasticNetCV, LassoCV, LinearRegression, RidgeCV
+from sklearn.model_selection import GridSearchCV
 from sklearn.model_selection import KFold, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -74,7 +76,11 @@ def variants():
 def learners():
     cv = KFold(5, shuffle=True, random_state=SEED)
     return {"OLS": LinearRegression(), "Ridge": RidgeCV(alphas=ALPHAS),
-            "Lasso": LassoCV(alphas=np.logspace(-3, 1, 30), cv=cv, random_state=SEED, max_iter=20000)}
+            "Lasso": LassoCV(alphas=np.logspace(-3, 1, 30), cv=cv, random_state=SEED, max_iter=20000),
+            "ElasticNet": ElasticNetCV(l1_ratio=[.2, .5, .8], alphas=np.logspace(-3, 1, 25), cv=cv, random_state=SEED, max_iter=20000),
+            "HistGB": GridSearchCV(HistGradientBoostingRegressor(random_state=SEED, early_stopping=False),
+                                   {"learning_rate": [0.03, 0.06], "max_iter": [200, 400], "max_leaf_nodes": [8, 16], "l2_regularization": [1.0]},
+                                   cv=3, scoring="neg_root_mean_squared_error", n_jobs=-1)}
 
 
 def main():
@@ -83,7 +89,7 @@ def main():
     Xd = Xd.reset_index(drop=True)
     folds = list(KFold(N_SPLITS, shuffle=True, random_state=SEED).split(Xd))
     rows = []
-    specs = [("log only (no PCA)", "log", None), ("ratios (Q1 engineered, no PCA)", "fe", None)]
+    specs = [("raw (no logs, no PCA)", "raw", None), ("log only (no PCA)", "log", None), ("ratios (Q1 engineered, no PCA)", "fe", None)]
     for vn, mk in variants().items():
         specs += [(vn, "log", mk), (vn + " + ratios", "fe", mk)]
     for name, mode, mk in specs:
@@ -111,6 +117,8 @@ def main():
         a.barh(s.index, s.values, color="#4C78A8"); a.set_title(f"{gn}_pc1\n({ld[(ld.group==gn)&(ld.pc==1)].variance_share.iloc[0]*100:.0f}% of group variance)", fontsize=10); a.tick_params(labelsize=8)
     plt.tight_layout(); plt.savefig(FIGS / "q1_pca_group_loadings.png", dpi=120); plt.close()
 
+    piv = res.pivot_table(index="features", columns="model", values=["cv_rmse", "locked_check_rmse"], sort=False).round(2)
+    piv.to_csv(RESULTS / "q1_pca_synthetic_table.csv")
     best = res.sort_values("cv_rmse").groupby("features").head(1).sort_values("cv_rmse")
     f, ax = plt.subplots(figsize=(9, 6)); ax.barh(best.features[::-1], best.cv_rmse[::-1], color="#4C78A8"); ax.axvline(80.6, c="r", ls="--", label="current Q1 Lasso 80.6")
     ax.set_xlim(79, 83.5); ax.set_xlabel("CV RMSE (best of OLS/Ridge/Lasso)"); ax.legend(); ax.set_title("Synthetic PCA features vs current model"); plt.tight_layout(); plt.savefig(FIGS / "q1_pca_synthetic_compare.png", dpi=120); plt.close()

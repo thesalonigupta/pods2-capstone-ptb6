@@ -310,3 +310,26 @@ Loadings are all the same sign and similar size, so each synthetic feature is ro
 3. Compression is nearly free: replacing 8 columns by 1 for play volume costs only about 0.2 RMSE. That is the real value of PCA here: a simpler model (about 27 inputs rather than 40) with the same accuracy, and cleaner explanations, since "play volume" is one named quantity.
 4. The accuracy floor of roughly 80 to 81 stays put across logs, ratios, PCA, interactions and boosting, which supports the noise-floor reading from Q1: the remaining error is mostly not in the measures we have.
 5. For Q2: group PCA gives named, explainable units that match the "group importance" idea (play volume vs purchases vs social) while avoiding the problem that duplicated columns split credit. It is a reasonable way to define the groups for Q2's group importance, and the group results can be reported as importance of "play_volume" etc. Individual-variable ranking stays on the original logged columns.
+
+### 10b. Full comparison: every model under every feature set
+Cells are CV RMSE (locked 20% check in brackets), same folds and split for every cell, from `results/q1_pca_synthetic_results.csv`. Gradient boosting uses the same small grid as the Q1 table. The earlier summary in section 10 showed only the best of OLS/Ridge/Lasso; this table has every cell.
+
+| Feature set | OLS | Ridge | Lasso | ElasticNet | HistGB |
+|---|---|---|---|---|---|
+| raw (no logs, no PCA) | 86.8 (87.2) | 86.8 (87.2) | 86.8 (87.2) | 86.8 (87.2) | 82.1 (84.3) |
+| log only (no PCA) | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) | 82.1 (84.3) |
+| ratios (Q1 engineered, no PCA) | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.7 (81.7) | 81.8 (83.6) |
+| A: group PCA, 1 comp/group | 81.3 (82.3) | 81.3 (82.3) | 81.3 (82.3) | 81.3 (82.3) | 82.4 (84.7) |
+| A: group PCA, 1 comp/group + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.7 (81.7) | 80.8 (81.7) | 81.7 (84.1) |
+| B: group PCA, 2 comps/group | 81.3 (82.2) | 81.3 (82.2) | 81.2 (82.3) | 81.3 (82.3) | 82.5 (84.9) |
+| B: group PCA, 2 comps/group + ratios | 80.8 (81.8) | 80.8 (81.7) | 80.7 (81.7) | 80.8 (81.7) | 81.7 (84.1) |
+| C1: originals + top 3 global PCs | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) | 82.2 (84.4) |
+| C1: originals + top 3 global PCs + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.8 (81.7) | 81.9 (83.9) |
+| C2: originals + top 6 global PCs | 81.2 (82.1) | 81.1 (82.1) | 81.0 (82.1) | 81.1 (82.1) | 82.2 (84.3) |
+| C2: originals + top 6 global PCs + ratios | 80.8 (81.7) | 80.8 (81.7) | 80.6 (81.7) | 80.7 (81.7) | 81.9 (83.9) |
+
+How to read it: compare across a row to see the models, down a column to see what the features do.
+* Linear models (OLS, Ridge, Lasso, ElasticNet) barely differ within a row (they differ by 0.1 to 0.2). Differences between feature sets are what matter, and PCA never gives a lower number than the same row without PCA: group PCA is 0.0 to 0.3 worse, and originals plus global PCs is identical to the baseline (a weighted sum of columns the model already has).
+* Logs are the big step (86.8 to 81.2); ratios add about 0.4; PCA adds nothing.
+* Gradient boosting is unchanged by logs (82.1 raw and logged: trees only care about the order of values, not their scale). It is worse than the linear models on the locked check (83.6 to 84.9 vs 81.7 to 82.3) and PCA makes it slightly worse too.
+* Best cell remains Lasso on logs + ratios, no PCA: 80.6 CV, 81.7 locked.
