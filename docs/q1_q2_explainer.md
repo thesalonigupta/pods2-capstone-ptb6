@@ -429,3 +429,24 @@ Results: `results/q2_group_importance_v2.csv`; figure `results/figures/q2_group_
 6. **Tenure** (days since signup) has correlation 0.29 alone but adds nothing here: it is largely a cap effect (38% of players at 75), and what it says is carried by regularity measures.
 
 **Caveat on drop vs shuffle:** both are for this Ridge model; a groups' drop value is a lower bound on its usefulness whenever another group overlaps with it. Causal reading: none of these are causes; talented players may simply play and practise more (section 8.5).
+
+## 15. Controls for the group importance test (`src/q2_group_controls.py`)
+Results: `results/q2_control_single_vs_joint.csv`, `results/q2_control_random_groups.csv`, `results/q2_control_random_groups_nonvolume.csv`. Same Ridge model, folds and seed as section 14.
+
+**A. Why shuffle the group together instead of averaging single-column importances?** We also shuffled every column alone and combined them per group:
+| Group | Joint group shuffle | Sum of single shuffles | Mean of single shuffles |
+|---|---|---|---|
+| Play volume (8) | 35.6 | 25.7 | 3.2 |
+| Tutorial score (1) | 25.9 | 25.7 | 25.7 |
+| Failures and crashes (2) | 13.4 | 13.3 | 6.6 |
+| Play regularity (4) | 13.2 | 10.3 | 2.6 |
+| Variety and practice (4) | 11.6 | 7.7 | 1.9 |
+| Competitive and social (6) | 6.3 | 6.0 | 1.0 |
+| Money (5) | 0.07 | 0.37 | 0.07 |
+The *mean* shrinks big groups toward zero (the volume group looks tiny because each member is covered by its twins). The *sum* undercounts overlapping groups (volume 25.7 vs 35.6) because when one column is scrambled its twins still carry the signal. Only the joint shuffle removes the group's information from the model, so it is the fair measure for comparing sides of the Racing vs Finance debate.
+
+**B. Size control: is Finance low only because its group is small?** We scrambled 300 random groups of 5 columns (the size of the money group) and measured each one's importance.
+* Random 5-column groups: median 8.0 points (10th to 90th percentile 0.6 to 31). Only 1% of random 5-column groups are as low as the money group (0.07).
+* Restricting the random draws to columns outside play volume and the tutorial (so no group can win just by containing the strongest signals): median 3.5, and still only 3% are as low as money.
+* For play volume's size (8 columns): random 8-column groups have median 12.8; volume at 35.6 is higher than 84% of random groups.
+Conclusion: a group of 5 columns has no built-in reason to score near 0. Money scores near 0 because its columns carry no extra information about the score, not because the group is small. More columns on the Racing side do not explain the result.
