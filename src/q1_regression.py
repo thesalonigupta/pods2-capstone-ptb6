@@ -1,4 +1,4 @@
-"""Q1: predict grand_depart. Same 5-fold splits for every model; all fitting inside folds."""
+"""Q1: predict grand_depart. 20% holdout split off first; 5-fold CV on the 80% dev set for every model; holdout scored once."""
 import json
 import numpy as np
 import pandas as pd
@@ -7,7 +7,7 @@ from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import ElasticNetCV, LassoCV, LinearRegression, RidgeCV
 from sklearn.metrics import mean_squared_error
-from sklearn.model_selection import KFold, GridSearchCV
+from sklearn.model_selection import KFold, GridSearchCV, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -43,6 +43,16 @@ def models():
     }
 
 
+HOLDOUT_FRAC = 0.2
+
+
+def dev_holdout(X, y):
+    """Split off a 20% holdout BEFORE any modelling. All CV, tuning and model selection use the 80% dev set only."""
+    idx_dev, idx_hold = train_test_split(np.arange(len(y)), test_size=HOLDOUT_FRAC, random_state=SEED, shuffle=True)
+    return (X.iloc[idx_dev].reset_index(drop=True), y[idx_dev],
+            X.iloc[idx_hold].reset_index(drop=True), y[idx_hold])
+
+
 def run():
     X, y, Xt, ids = data.q1_frame()
     # Untouched 20% check set: model selection below only ever sees the other 80%, so the check number is unbiased.
@@ -75,7 +85,10 @@ def run():
     final = clone(models()[best]).fit(X, y)  # refit on all 9,600 labelled players
     pd.DataFrame({"player_id": ids, "grand_depart_pred": final.predict(Xt)}).to_csv(RESULTS / "q1_test_predictions.csv", index=False)
     json.dump({"best_model": best, "best_cv_rmse": float(res.cv_rmse.min()),
-               "baseline_rmse": float(res.cv_rmse.iloc[0])}, open(RESULTS / "q1_summary.json", "w"), indent=2)
+               "baseline_rmse": float(res.cv_rmse.iloc[0]),
+               "dev_n": int(len(y)), "holdout_n": int(len(yh)),
+               "holdout_rmse": hold_rmse, "holdout_baseline_rmse": hold_base},
+              open(RESULTS / "q1_summary.json", "w"), indent=2)
     print("best:", best)
     return res
 
