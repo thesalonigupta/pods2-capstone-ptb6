@@ -397,3 +397,35 @@ Known imperfections (say these in the report):
 * We have looked at the locked-check numbers while running many experiments. Decisions were made on CV, and no result depended on the locked number, but if we kept tuning against it the check would stop being independent. For the report, quote the locked number for the final chosen model only.
 * The number of PCA components was chosen on the same folds (section 9); the ratio features were chosen by reasoning, not by testing each one; and the earlier interaction test in `q1_improve.py` picked its 10 leading columns by looking at all development data. The new interaction test (section 12) fixes that by selecting columns inside each fold.
 * Column lists shown for explanation (which columns Lasso keeps) were fitted on the 80% development players only, never on the locked 20% or the blank-score players.
+
+## 14. Q2 revisited: importance of named groups (`src/q2_group_importance.py`)
+Results: `results/q2_group_importance_v2.csv`; figure `results/figures/q2_group_importance_v2.png`. Model: Ridge on log-transformed originals (as in section 8). All 40 measures are placed in 10 plain-language groups, because overlapping columns make single-column rankings unstable (section 8 and the EDA).
+
+**Three questions per group.**
+* *Shuffle test* (held-out players, 5 folds x 2-3 repeats): scramble the whole group together; how many RMSE points does the error rise? = how much the model **relies** on the group.
+* *Drop test*: retrain without the group; how much worse does CV RMSE get? = how much **unique** information the group holds that no other group supplies. (Shuffle high but drop near 0 means the other groups can cover for it.)
+* *Stability*: repeat the shuffle test on 30 bootstrap resamples (train on drawn players, test on never-drawn); report the 5-95% range and how often the group is in the top 3.
+
+| Group (columns) | Shuffle (pts) | Bootstrap range | In top 3 | Drop (pts) | Alone (RMSE) |
+|---|---|---|---|---|---|
+| Play volume (8: hours, riding hours, distance, odometer, spokes earned, activities, attempts, weekend hours) | 35.1 | 18 to 84 | 97% | 0.2 | 95.6 |
+| Tutorial score (1) | 26.1 | 24 to 28 | 100% | **7.4** | 134.1 |
+| Failures and crashes (2) | 13.7 | 10 to 19 | 57% | 0.5 | 126.4 |
+| Play regularity (4: active days, sessions, streak, gap) | 13.2 | 1 to 23 | 40% | 0.1 | 113.0 |
+| Variety and practice (4: activity types, districts, replays, drills) | 11.5 | 9 to 15 | 7% | **1.35** | 104.9 |
+| Competitive and social (6) | 6.3 | 3 to 8 | 0% | 0.9 | 108.1 |
+| Session length (3) | 1.4 | 0 to 6 | 0% | -0.03 | 118.9 |
+| Money: receipts, spokes spent, items, bikes (5) | 0.07 | -0.05 to 0.2 | 0% | 0.01 | 118.8 |
+| Tenure: days since signup (1) | 0.02 | 0 to 0.5 | 0% | -0.02 | 143.7 |
+| Quirky extras: pigeons, bells, photos, radio, outfits, night hours (6) | -0.01 | -0.1 to 0.2 | 0% | -0.07 | 110.8 |
+(Model using all 40: 81.13. "Alone" = a model with only that group; guessing the average is 150.)
+
+**Reading it.**
+1. **Play volume dominates the shuffle test** but its range is enormous (18 to 84): which member the model leans on changes by sample. Dropping the whole group costs only 0.2, because regularity and variety groups carry much of the same story. So: "how much someone plays" is the strongest theme, but we cannot say that the *volume group specifically* is irreplaceable.
+2. **Tutorial score is the most trustworthy single signal**: tight range (24 to 28), top-3 every time, and the only group where dropping it hurts a lot (7.4), meaning no other group tells the model what it tells. It is early skill measured before free play.
+3. **Variety and practice** (activity types, districts, route replays, practice drills) is the second-largest source of unique information (drop 1.35), then competitive/social (0.9) and failures (0.5). These are smaller than the headline numbers suggest.
+4. **Racing vs Finance, in groups:** "hours of practice" is the volume (and regularity) groups: heavily used by the model. "Receipts" is the money group: shuffle 0.07, drop 0.01, so it adds nothing once play is known. Alone it scores 118.8, better than guessing, but that is because spokes earned/spent track how much someone plays.
+5. **Pigeons** sits in the quirky-extras group, which contributes nothing (-0.01 shuffle, -0.07 drop; dropping it makes the retrained model very slightly better). Consistent with the earlier check: individually correlated with score, but nothing beyond play volume.
+6. **Tenure** (days since signup) has correlation 0.29 alone but adds nothing here: it is largely a cap effect (38% of players at 75), and what it says is carried by regularity measures.
+
+**Caveat on drop vs shuffle:** both are for this Ridge model; a groups' drop value is a lower bound on its usefulness whenever another group overlaps with it. Causal reading: none of these are causes; talented players may simply play and practise more (section 8.5).
