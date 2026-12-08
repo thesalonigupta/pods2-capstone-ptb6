@@ -26,7 +26,9 @@ class LaunchFeatures(BaseEstimator, TransformerMixin):
         out[skew] = np.log1p(X[skew])
         if self.mode == "log":  # log only, no ratios: easiest to interpret
             return out
-        # Ratios are ~unproven: on the same Ridge model, log-only scores 81.3 vs 80.9 with ratios (within fold noise, ~1.2).
+        # Ratios help only a little: log-only 81.0 vs log + ratios 80.6 (Lasso CV RMSE). One-at-a-time tests show almost all of it comes from
+        # r_fail_rate and r_competitive_share (see docs/q1_q2_explainer.md section 12). Four of the ratios are differences of logs, which a
+        # linear model can already form from the logged columns.
         # d(a, b) = log(a) - log(b) = log of the ratio a/b. The log1p form avoids dividing by zero.
         d = lambda a, b: np.log1p(X[a]) - np.log1p(X[b])
         # How long a player rides on each day they show up (hours per active day, on a log scale).
