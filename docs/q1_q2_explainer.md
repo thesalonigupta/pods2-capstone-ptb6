@@ -332,3 +332,29 @@ How to read it: compare across a row to see the models, down a column to see wha
 * Linear models (OLS, Ridge, Lasso, ElasticNet) barely differ within a row (they differ by 0.1 to 0.2). Differences between feature sets are what matter, and PCA never gives a lower number than the same row without PCA: group PCA is 0.0 to 0.3 worse, and originals plus global PCs is identical to the baseline (a weighted sum of columns the model already has).
 * Logs are the big step (86.8 to 81.2); ratios add about 0.4; PCA adds nothing.
 * Best cell remains Lasso on logs + ratios, no PCA: 80.6 CV, 81.7 locked.
+
+## 11. Feature engineering step 3: dropping columns that do not help (`src/q2_feature_selection.py`)
+Results: `results/q2_selection_*.csv`, `results/q2_pigeons_check.json`; figures `q2_selection_simple.png` (main) and `q2_selection_kept.png` (detail). Start set: the 50 current columns (40 logged originals + 10 ratio columns). Every selection rule is fitted on the training part of each fold only, then the models are refit on the kept columns. Same folds and locked 20% as Q1.
+
+**Methods.** (1) Lasso: drop columns whose coefficient is exactly 0 (PODS8: Lasso can be used for feature selection). (2) Lasso with the 1-SE rule: choose the strongest penalty still within one standard error of the best, which is sparser. (3) p-values: drop columns with p > 0.05 in an OLS fit. (4) Random forest importance: drop columns with below-average importance (PODS13).
+
+**Is `pigeons_startled` irrelevant? Not quite.**
+* Alone it is strongly related to the score (correlation 0.66, similar to hours played). So it is not useless.
+* But given the other columns it adds almost nothing: p = 0.64, effect about +1 point per SD. Removing it changes CV RMSE from 80.84 to 80.82 (no change). It is *redundant* (it moves with overall play volume), not *irrelevant*. Lasso keeps it in some folds and drops it in others, and the stricter methods drop it.
+* Careful wording for the report: "pigeons does not add predictive value once play volume is known", not "pigeons does not predict anything".
+
+**Results (CV RMSE; locked check in `q2_selection_results.csv`).**
+| Selection rule | Columns kept | OLS | Ridge | Lasso | ElasticNet |
+|---|---|---|---|---|---|
+| Keep all (current Q1) | 50 | 80.84 | 80.78 | 80.64 | 80.74 |
+| Lasso: drop zero coefficients | about 18 | 80.69 | 80.71 | 80.67 | 80.71 |
+| Lasso 1-SE rule | about 11 | 80.78 | 80.78 | 80.77 | 80.78 |
+| p-value > 0.05 | about 7 | 85.01 | 85.01 | 85.08 | 85.02 |
+| Random forest importance | about 8 | 84.46 | 84.45 | 84.45 | 84.45 |
+
+**What it means.**
+1. Most of the 50 columns are not needed. Lasso selection drops about 30 of them and accuracy is unchanged (80.7 vs 80.6-80.8); the 1-SE rule keeps about 11 columns at 80.8. Locked check: 81.6-81.7, equal to or slightly better than the full set (81.7). Same accuracy with a much simpler model is the real gain, and it is what Q2 asks for (a short list).
+2. Columns kept by Lasso in every fold: tutorial_score, active_days, sessions, hours_played, activities_completed, activity_types, practice_drills, fail rate, competitive share. These are the stable core.
+3. Dropped by all four methods: for example mean_session_min, longest_session_min, mean_gap_days, night_hours, coop_hours, races_entered, districts_visited, interactions, group_rides, spokes_spent, cosmetics_bought, photos_taken, outfit_changes. Caution: several (like mean_gap_days, r = -0.52 alone) are strongly related to the score by themselves; they are dropped because their information is already carried by other columns.
+4. p-value and forest rules fail here, and the reason is the correlated columns (same lesson as the EDA). With many near-duplicates, each looks "not significant" because the others cover for it (p-values), so the p-value rule threw away whole families like play volume and kept only 7 columns. The forest does the opposite: it keeps 5 near-identical volume columns (hours, riding hours, distance, odometer, spokes) and drops useful but different ones like practice_drills and activity_types. Both lose about 4 RMSE. So: use Lasso for dropping columns when predictors overlap; do not use single-column p-values.
+5. For Q2: the Lasso survivors plus the group-importance result give a defensible short list. Say "dropped" means "adds nothing once the kept columns are present", not "has no relationship with the score".
