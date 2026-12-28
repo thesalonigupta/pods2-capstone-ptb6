@@ -1,5 +1,7 @@
 # Q5: Segmentation and decisions (league data only)
 
+> Earlier baseline draft. The team's final Question 5 analysis uses a different method and reports different figures; see `00_summary.md`.
+
 **D.** 25 features from the 40 league measures: skill levels, win/podium rates, and per-encounter conduct rates (reports, commendations, early exits, collisions), so size of play does not drive the clusters. Yeo-Johnson + standardization, PCA to 10 components (79% variance). Compared PCA vs t-SNE vs UMAP (plots), K-means vs Gaussian mixture vs DBSCAN. Final: GMM with 6 components (BIC plateaus at 6, K-means silhouette is flat), mapped to 4 types by auditable centroid rules in `map_components`.
 
 **Y.** GMM gives soft membership probabilities, needed for cost-aware decisions; K-means forces hard spherical groups; DBSCAN found 1 cluster with 0.8% noise (the data is a continuum with dense sub-groups, density methods do not split it). Four descriptions needn't give four clusters: three components are all normie-like, differing mainly in play volume.

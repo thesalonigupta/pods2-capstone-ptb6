@@ -1,5 +1,7 @@
 # PODS II Capstone: Petty Theft Bicycle VI
 
+> **Team project (three people).** This repository holds the baseline code and early report drafts. The team's final report builds on them, and not all teammates' work was committed here. In particular, the final Question 5 analysis (k-means segmentation plus a separate cheating flag) is not in this code; `src/q5_segmentation.py` is the earlier Gaussian-mixture baseline.
+
 Reproducible baseline solution for all five capstone questions (regression, feature ranking, churn, monetization,
 segmentation + decisions), written so a team of three can fork it, extend it and turn the drafts in `reports/`
 into the 10-page report (2 pages per question, **D / Y / F / A** headings) and the 5-minute video.
@@ -32,14 +34,15 @@ Plain-language walkthrough of Q1 and Q2 (data, log transform, ratios, leakage, r
 `python -m src.q1_regression` · `python -m src.q2_importance` · `python -m src.q34_classification churn` ·
 `python -m src.q34_classification monetization` · `python -m src.q5_segmentation` (run from the repo root).
 
-## Headline results (see `reports/00_summary.md`)
+## Headline results
+Questions 1-4 match the final report and this code. Question 5 shows the final report's figures, which this code does not reproduce (see `reports/00_summary.md`).
 | Q | Metric | Baseline | Best model | Result |
 |---|---|---|---|---|
 | 1 | RMSE (5-fold CV, points) | 150.2 (mean) | Lasso on engineered features | **80.6** CV, 81.7 on untouched check set |
 | 2 | ranking | | permutation importance | tutorial score, play volume, failed challenges; spend adds ~0 |
 | 3 | ROC AUC (validation) | 0.5 | Logistic (L2) | **0.863** |
 | 4 | Average precision (validation) | 0.120 (prevalence) | Gradient boosting | **0.755** |
-| 5 | macro F1 / mean cost | not computable (no truth) | GMM, k=6 -> 4 types | expected mean cost **0.32** (all-encourage 1.66) |
+| 5 | expected mean cost (no true labels) | 1.610 (encourage everyone) | k-means, 4 types, plus cheating flag | **0.030** (final report) |
 
 ## Integrity notes for the team
 * Preprocessing that learns from data (scaling, alpha, thresholds) is fitted inside training folds only.
